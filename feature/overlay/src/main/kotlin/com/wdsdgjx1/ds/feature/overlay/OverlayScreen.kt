@@ -34,16 +34,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun OverlayScreen() {
+fun OverlayScreen(onOpenAi: () -> Unit = {}) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var tokenTotal by remember { mutableStateOf<Int?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
+    var petRunning by remember { mutableStateOf(false) }
+    var petState by remember { mutableStateOf(PetState.INITIAL) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -59,6 +62,17 @@ fun OverlayScreen() {
     LaunchedEffect(Unit) {
         tokenTotal = withContext(Dispatchers.IO) {
             runCatching { OverlayDeps.tokenTotalProvider?.invoke() }.getOrNull() ?: 0
+        }
+    }
+
+    // 桌宠状态轮询：服务内部有自己的滑变定时器，这里只负责把读数同步到页面
+    LaunchedEffect(Unit) {
+        while (true) {
+            petRunning = PetService.running
+            petState = withContext(Dispatchers.IO) {
+                runCatching { PetService.readState(context) }.getOrDefault(PetState.INITIAL)
+            }
+            delay(1_500L)
         }
     }
 
@@ -142,6 +156,86 @@ fun OverlayScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        // 桌宠（独立前台服务，需先授予悬浮窗权限）
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("桌宠", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    if (petRunning) "当前状态：运行中" else "当前状态：未开启",
+                    color = if (petRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "Lv.${petState.level}（${petState.expInLevel}/${PetState.EXP_PER_LEVEL}） · 饱食 ${petState.fullness} · 心情 ${petState.mood} · ${petState.moodLabel()} ${petState.face()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            hasPermission = Settings.canDrawOverlays(context)
+                            if (!hasPermission) {
+                                message = "请先授予悬浮窗权限，再开启桌宠"
+                            } else {
+                                runCatching {
+                                    context.startForegroundService(Intent(context, PetService::class.java).setAction(PetService.ACTION_START))
+                                }.onSuccess {
+                                    petRunning = true
+                                    message = "已请求开启桌宠（拖动可移动，单击抚摸，双击喂食）"
+                                }.onFailure {
+                                    petRunning = PetService.running
+                                    message = "开启桌宠失败：${it.message}"
+                                }
+                            }
+                        },
+                        enabled = !petRunning,
+                        modifier = Modifier.weight(1f),
+                    ) { Text(if (petRunning) "桌宠运行中" else "开启桌宠") }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_STOP))
+                                context.stopService(Intent(context, PetService::class.java))
+                            }
+                            petRunning = false
+                            message = "已关闭桌宠"
+                        },
+                        enabled = petRunning,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("关闭桌宠") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { runCatching { context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_FEED)) } },
+                        enabled = petRunning,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("喂食") }
+                    OutlinedButton(
+                        onClick = { runCatching { context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_PAT)) } },
+                        enabled = petRunning,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("抚摸") }
+                }
+                Text(
+                    "桌宠是独立的前台服务（不读屏、不联网）：画在桌面上，可拖动，单击抚摸、双击喂食；等级/饱食/心情按小时衰减并存本机文件。关闭后立即移除窗口并停止服务。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // AI 助手（MCP）：入口收到悬浮窗功能区里
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AI 助手（MCP）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "MCP 服务器 / AI 接口的配置与对话都在这里进入（1.0.13 起从首页与工具页移到了悬浮窗功能区）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onOpenAi, modifier = Modifier.fillMaxWidth()) { Text("打开 AI 助手（MCP）") }
             }
         }
 

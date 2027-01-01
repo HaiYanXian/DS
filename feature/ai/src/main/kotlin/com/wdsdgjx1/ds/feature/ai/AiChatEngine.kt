@@ -1,6 +1,8 @@
 package com.wdsdgjx1.ds.feature.ai
 
 import com.wdsdgjx1.ds.core.common.AppLog
+import com.wdsdgjx1.ds.core.common.Json
+import com.wdsdgjx1.ds.core.common.asObj
 
 /** 已连接 MCP 服务器提供的工具，并绑定到合法的 AI function 名。 */
 data class BoundTool(

@@ -103,3 +103,12 @@
 - **小游戏合集（`/storage/emulated/0/MT2/mcp/小游戏.zip` → `Mini-game-collection-main/`，Python/Pygame，包内无 LICENSE 文件）**：仅**阅读其玩法设计与功能清单**（`games/game_snake/README.md`、`games/game_aircraft/README.md` 与根 `README.md`），未复制任何 Python 代码、地图数据或美术资源；新增的 `Snake.kt` / `SnakeScreen.kt`、`Aircraft.kt` / `AircraftScreen.kt` 均为 Kotlin + Compose 原创实现。
 - 该合集里的 2048 / 五子棋 / 扫雷 / 数独 / 俄罗斯方块与项目已有的 5 个游戏重复，本轮不重复实现；地图工坊/地图编辑器/音效等桌面端专属功能未移植。
 - 两个闭源工具箱 APK 仍未读取、未反编译；其余压缩包与上述记录一致（`2048.zip`、`InstallerX-Revived-main.zip`、`Mineradio-paused-main.zip` 等未新增引用）。
+
+## 九、1.0.13 新增核验与借鉴声明（计算器 / 翻译 / 字典）
+
+- **SuperCalculator（`/sdcard/MT2/mcp/数学计算器.zip` → `SuperCalculator-main/`，LICENSE 为 GPL-3.0）：**仅**阅读其 README 与功能清单**（边打边算、历史记录、函数与常数、角度设置等交互思路），并参考其「表达式输入 + 实时结果 + 历史」的信息结构；**未复制任何 Kotlin/XML 代码或资源**。本项目的 `CalcEngine.kt` 是纯 Kotlin 原创的递归下降求值器（不引入 Symja），与该项目无代码复用关系；同名 GPL-3.0 许可兼容。
+- **microMathematics（`数学计算器（主要）.zip` → `microMathematics-master/`，GPL-3.0）**：与本轮需求（表达式计算）重叠有限，**仅登记，未读代码未引入**。
+- **Symja（`symja_android_library-master.zip`，见许可矩阵）**：未引入。本项目未使用其符号计算，也未将其 AAR 打入 APK；因此不新增 LGPL 运行时依赖。
+- **Translator APK（`/sdcard/MT2/mcp/Translator_26.7.1.2 g9aeb0383 9aeb0383 (2617518).apk`）**：**未解包、未反编译、未读取其代码或资源**；翻译功能完全基于公开 HTTP 接口（`clients5.google.com` 公开端点、`api.mymemory.translated.net`）与自写内置短语表（`OfflineTexts.kt`）实现。
+- **字典功能**：未从任何闭源 APK 取词典数据；内置 150 词常用词表为本项目原创手写，在线部分用 `dict.youdao.com/suggest` 与 `api.dictionaryapi.dev` 两个公开接口，页面上每个结果都标注来源。
+- 两个闭源工具箱 APK（天理工具箱 / 暮光工具箱）仍未读取、未反编译；`/sdcard/MT2/mcp` 下其余条目与前述记录一致。

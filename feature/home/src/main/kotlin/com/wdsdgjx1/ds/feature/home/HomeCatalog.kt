@@ -28,11 +28,10 @@ object HomeCatalog {
         RecommendItem("aircraft", "飞机大战", "三款战机 · 波次挑战", Route.GAME_AIRCRAFT, "机", 13),
         RecommendItem("countdown", "倒数日", "事件倒数 · 日期计算", Route.TOOL_COUNTDOWN, "日", 7),
         RecommendItem("cache", "缓存清理", "应用缓存数据清理", Route.TOOL_CACHE, "清", 8),
-        RecommendItem("math", "数学计算机", "表达式计算（下一阶段）", Route.TOOL_MATH, "算", 8),
-        RecommendItem("translate", "翻译", "在线翻译（下一阶段）", Route.TOOL_TRANSLATE, "译", 9),
-        RecommendItem("dictionary", "字典", "在线字典（下一阶段）", Route.TOOL_DICTIONARY, "典", 10),
+        RecommendItem("math", "数学计算机", "表达式 · 函数 · 角度/弧度", Route.TOOL_MATH, "算", 8),
+        RecommendItem("translate", "翻译", "多语种 · 离线常用短语", Route.TOOL_TRANSLATE, "译", 9),
+        RecommendItem("dictionary", "字典", "英汉简释 · 英英释义", Route.TOOL_DICTIONARY, "典", 10),
         RecommendItem("music", "音乐", "本地音频 · 通知栏控制", Route.MUSIC_HOME, "♪", 11),
-        RecommendItem("ai", "AI 助手（MCP）", "自定义接口 · MCP 工具调用", Route.AI_CHAT, "AI", 14),
     )
 
     /** 搜索框实时过滤：按标题/副标题包含匹配。 */

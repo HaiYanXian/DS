@@ -42,6 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import com.wdsdgjx1.ds.core.common.HttpTransport
+import com.wdsdgjx1.ds.core.common.UrlConnectionTransport
 
 /**
  * AI 助手（MCP）页：

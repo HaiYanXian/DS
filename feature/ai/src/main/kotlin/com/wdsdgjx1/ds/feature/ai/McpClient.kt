@@ -1,6 +1,13 @@
 package com.wdsdgjx1.ds.feature.ai
 
 import com.wdsdgjx1.ds.core.common.AppInfo
+import com.wdsdgjx1.ds.core.common.Json
+import com.wdsdgjx1.ds.core.common.asArr
+import com.wdsdgjx1.ds.core.common.asBool
+import com.wdsdgjx1.ds.core.common.asInt
+import com.wdsdgjx1.ds.core.common.asObj
+import com.wdsdgjx1.ds.core.common.asText
+import com.wdsdgjx1.ds.core.common.HttpTransport
 
 /** 一个 MCP 服务器配置（只保存在本机 DataStore，由用户自己填写）。 */
 data class McpServerConfig(

@@ -1,5 +1,10 @@
 package com.wdsdgjx1.ds.feature.ai
 
+import com.wdsdgjx1.ds.core.common.Json
+import com.wdsdgjx1.ds.core.common.asArr
+import com.wdsdgjx1.ds.core.common.asObj
+import com.wdsdgjx1.ds.core.common.asText
+
 /** 对话展示行（只存 user / assistant 文本，不存工具中间消息，重新打开时可安全继续对话）。 */
 data class ChatLine(val role: String, val text: String)
 

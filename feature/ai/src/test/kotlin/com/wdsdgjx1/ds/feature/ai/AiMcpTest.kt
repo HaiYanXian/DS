@@ -6,6 +6,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.wdsdgjx1.ds.core.common.Json
+import com.wdsdgjx1.ds.core.common.asArr
+import com.wdsdgjx1.ds.core.common.asBool
+import com.wdsdgjx1.ds.core.common.asInt
+import com.wdsdgjx1.ds.core.common.asObj
+import com.wdsdgjx1.ds.core.common.asText
+import com.wdsdgjx1.ds.core.common.HttpTransport
+import com.wdsdgjx1.ds.core.common.HttpResult
 
 class AiMcpTest {
 

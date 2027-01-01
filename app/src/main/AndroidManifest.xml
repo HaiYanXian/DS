@@ -67,6 +67,16 @@
             </intent-filter>
         </service>
 
+        <!-- 桌宠（特殊用途前台服务；需用户已授予悬浮窗权限才显示窗口） -->
+        <service
+            android:name="com.wdsdgjx1.ds.feature.overlay.PetService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="ds_toolbox_desktop_pet" />
+        </service>
+
         <!-- 悬浮窗迷你控制面板（特殊用途前台服务） -->
         <service
             android:name="com.wdsdgjx1.ds.feature.overlay.OverlayService"

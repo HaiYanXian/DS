@@ -1,4 +1,4 @@
-package com.wdsdgjx1.ds.feature.ai
+package com.wdsdgjx1.ds.core.common
 
 /**
  * 极简 JSON 解析/生成（纯 Kotlin，不引入第三方依赖，便于 JVM 单测）。

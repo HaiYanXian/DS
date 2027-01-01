@@ -1,4 +1,4 @@
-package com.wdsdgjx1.ds.feature.ai
+package com.wdsdgjx1.ds.core.common
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,4 +41,34 @@ class UrlConnectionTransport(
                 conn.disconnect()
             }
         }
+}
+
+/**
+ * 简单 GET 文本请求（翻译 / 字典等公开接口用）；非常用网络异常直接往外抛，
+ * 由调用方决定兑底与提示文案。
+ */
+suspend fun httpGetText(
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    connectTimeoutMs: Int = 10_000,
+    readTimeoutMs: Int = 20_000,
+): HttpResult = withContext(Dispatchers.IO) {
+    val conn = URL(url).openConnection() as HttpURLConnection
+    try {
+        conn.requestMethod = "GET"
+        conn.connectTimeout = connectTimeoutMs
+        conn.readTimeout = readTimeoutMs
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) DS-Toolbox")
+        headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+        val hs = HashMap<String, String>()
+        (conn.headerFields ?: emptyMap()).forEach { (k, v) ->
+            if (k != null && v != null) hs[k.lowercase()] = v.joinToString(",")
+        }
+        HttpResult(code, hs, text)
+    } finally {
+        conn.disconnect()
+    }
 }

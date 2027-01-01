@@ -102,7 +102,9 @@ import com.wdsdgjx1.ds.feature.music.MusicScreen
 import com.wdsdgjx1.ds.feature.overlay.OverlayScreen
 import com.wdsdgjx1.ds.feature.tools.CacheCleanerScreen
 import com.wdsdgjx1.ds.feature.tools.CountdownScreen
-import com.wdsdgjx1.ds.feature.tools.ToolPlaceholderScreen
+import com.wdsdgjx1.ds.feature.tools.CalculatorScreen
+import com.wdsdgjx1.ds.feature.tools.DictionaryScreen
+import com.wdsdgjx1.ds.feature.tools.TranslateScreen
 import com.wdsdgjx1.ds.feature.tools.ToolsHubScreen
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -316,7 +318,9 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         onOpenCacheCleaner = { navController.navigate(Route.TOOL_CACHE) { launchSingleTop = true } },
                     )
                 }
-                composable(Route.OVERLAY_PANEL) { OverlayScreen() }
+                composable(Route.OVERLAY_PANEL) {
+                    OverlayScreen(onOpenAi = { navController.navigate(Route.AI_CHAT) { launchSingleTop = true } })
+                }
                 composable(Route.CUSTOMIZATION) {
                     CustomizationScreen(
                         presetId = presetId,
@@ -377,13 +381,13 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                     CacheCleanerScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Route.TOOL_MATH) {
-                    ToolPlaceholderScreen("数学计算机", onBack = { navController.popBackStack() })
+                    CalculatorScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Route.TOOL_TRANSLATE) {
-                    ToolPlaceholderScreen("翻译", onBack = { navController.popBackStack() })
+                    TranslateScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Route.TOOL_DICTIONARY) {
-                    ToolPlaceholderScreen("字典", onBack = { navController.popBackStack() })
+                    DictionaryScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Route.TOOL_COUNTDOWN) {
                     CountdownScreen(repo = app.countdownRepository, onBack = { navController.popBackStack() })

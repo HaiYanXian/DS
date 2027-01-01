@@ -1,5 +1,12 @@
 package com.wdsdgjx1.ds.feature.ai
 
+import com.wdsdgjx1.ds.core.common.Json
+import com.wdsdgjx1.ds.core.common.asArr
+import com.wdsdgjx1.ds.core.common.asInt
+import com.wdsdgjx1.ds.core.common.asObj
+import com.wdsdgjx1.ds.core.common.asText
+import com.wdsdgjx1.ds.core.common.HttpTransport
+
 /** OpenAI 兼容接口配置（由用户在设置里填写，只存本机）。 */
 data class AiConfig(val baseUrl: String, val apiKey: String, val model: String) {
     val endpoint: String
