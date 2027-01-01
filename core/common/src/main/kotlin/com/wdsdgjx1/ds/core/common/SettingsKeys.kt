@@ -16,11 +16,17 @@ object SettingsKeys {
     const val BACKGROUND_COLOR = "background_color"
     const val BACKGROUND_IMAGE = "background_image"
     const val MINI_PLAYER_COLLAPSED = "mini_player_collapsed"
+    const val AI_API_BASE = "ai_api_base"
+    const val AI_API_KEY = "ai_api_key"
+    const val AI_MODEL = "ai_model"
+    const val MCP_SERVERS = "mcp_servers"
+    const val AI_CHAT_HISTORY = "ai_chat_history"
 
     val ALL: List<String> = listOf(
         DISCLAIMER_ACCEPTED, GATE_PASSED, UPDATE_NOTES_SEEN_VERSION,
         THEME_PRESET, DARK_MODE, LOG_ENABLED,
         ICON_ORDER_LOCKED, RANDOM_ALBUM_ENABLED, RECOMMEND_ORDER, FAB_ACTION, HOME_SUBTITLE,
         BACKGROUND_COLOR, BACKGROUND_IMAGE, MINI_PLAYER_COLLAPSED,
+        AI_API_BASE, AI_API_KEY, AI_MODEL, MCP_SERVERS, AI_CHAT_HISTORY,
     )
 }

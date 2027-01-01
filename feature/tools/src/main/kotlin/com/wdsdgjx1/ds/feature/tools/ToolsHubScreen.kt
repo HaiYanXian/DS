@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.wdsdgjx1.ds.core.common.Route
 
 private val TOOL_ITEMS: List<Pair<String, String>> = listOf(
+        Route.AI_CHAT to "AI 助手（MCP）",
         Route.TOOL_CACHE to "应用缓存数据清理",
         Route.TOOL_COUNTDOWN to "倒数日",
         Route.TOOL_MATH to "数学计算机（下一阶段）",

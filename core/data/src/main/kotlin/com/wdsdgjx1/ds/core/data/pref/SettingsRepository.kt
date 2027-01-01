@@ -32,6 +32,12 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     val backgroundColor: Flow<String> = ds.data.map { it[K_BG_COLOR] ?: "" }
     val backgroundImage: Flow<String> = ds.data.map { it[K_BG_IMAGE] ?: "" }
     val miniPlayerCollapsed: Flow<Boolean> = ds.data.map { it[K_MINI] ?: false }
+    // AI 助手（MCP）：接口配置 / MCP 服务器列表 / 对话记录，全部只存本机
+    val aiApiBase: Flow<String> = ds.data.map { it[K_AI_BASE] ?: "" }
+    val aiApiKey: Flow<String> = ds.data.map { it[K_AI_KEY] ?: "" }
+    val aiModel: Flow<String> = ds.data.map { it[K_AI_MODEL] ?: "" }
+    val mcpServers: Flow<String> = ds.data.map { it[K_MCP] ?: "" }
+    val aiChatHistory: Flow<String> = ds.data.map { it[K_AI_HISTORY] ?: "" }
 
     suspend fun setDisclaimerAccepted(value: Boolean) = ds.edit { it[K_DISCLAIMER] = value }
     suspend fun setGatePassed(value: Boolean) = ds.edit { it[K_GATE] = value }
@@ -47,6 +53,11 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     suspend fun setBackgroundColor(value: String) = ds.edit { it[K_BG_COLOR] = value }
     suspend fun setBackgroundImage(value: String) = ds.edit { it[K_BG_IMAGE] = value }
     suspend fun setMiniPlayerCollapsed(value: Boolean) = ds.edit { it[K_MINI] = value }
+    suspend fun setAiApiBase(value: String) = ds.edit { it[K_AI_BASE] = value }
+    suspend fun setAiApiKey(value: String) = ds.edit { it[K_AI_KEY] = value }
+    suspend fun setAiModel(value: String) = ds.edit { it[K_AI_MODEL] = value }
+    suspend fun setMcpServers(value: String) = ds.edit { it[K_MCP] = value }
+    suspend fun setAiChatHistory(value: String) = ds.edit { it[K_AI_HISTORY] = value }
 
     companion object {
         private val K_DISCLAIMER = booleanPreferencesKey(SettingsKeys.DISCLAIMER_ACCEPTED)
@@ -63,6 +74,11 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
         private val K_BG_COLOR = stringPreferencesKey(SettingsKeys.BACKGROUND_COLOR)
         private val K_BG_IMAGE = stringPreferencesKey(SettingsKeys.BACKGROUND_IMAGE)
         private val K_MINI = booleanPreferencesKey(SettingsKeys.MINI_PLAYER_COLLAPSED)
+        private val K_AI_BASE = stringPreferencesKey(SettingsKeys.AI_API_BASE)
+        private val K_AI_KEY = stringPreferencesKey(SettingsKeys.AI_API_KEY)
+        private val K_AI_MODEL = stringPreferencesKey(SettingsKeys.AI_MODEL)
+        private val K_MCP = stringPreferencesKey(SettingsKeys.MCP_SERVERS)
+        private val K_AI_HISTORY = stringPreferencesKey(SettingsKeys.AI_CHAT_HISTORY)
 
         fun create(context: Context): SettingsRepository {
             val ds = PreferenceDataStoreFactory.create(

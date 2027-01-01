@@ -26,4 +26,5 @@ object Route {
     const val TOOL_COUNTDOWN = "tools_countdown"
     const val TOOL_CACHE = "tools_cache_cleaner"
     const val MUSIC_LOGIN = "music_login"
+    const val AI_CHAT = "ai_chat"
 }

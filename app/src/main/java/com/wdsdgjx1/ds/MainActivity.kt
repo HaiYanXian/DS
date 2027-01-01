@@ -80,6 +80,7 @@ import com.wdsdgjx1.ds.core.common.Route
 import com.wdsdgjx1.ds.core.common.StartupStage
 import com.wdsdgjx1.ds.core.designsystem.DsTheme
 import com.wdsdgjx1.ds.core.designsystem.ThemePresets
+import com.wdsdgjx1.ds.feature.ai.AiChatScreen
 import com.wdsdgjx1.ds.feature.games.Game2048Screen
 import com.wdsdgjx1.ds.feature.games.GamesHubScreen
 import com.wdsdgjx1.ds.feature.games.GomokuScreen
@@ -336,6 +337,13 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                 composable(Route.GAME_2048) { Game2048Screen(dao = app.database.gameDao(), onBack = { navController.popBackStack() }) }
                 composable(Route.TOOLS_HUB) {
                     ToolsHubScreen(onOpen = { navController.navigate(it) })
+                }
+                composable(Route.AI_CHAT) {
+                    AiChatScreen(
+                        settings = app.settings,
+                        tokenUsageDao = app.database.tokenUsageDao(),
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(Route.MUSIC_HOME) {
                     MusicScreen(onBack = { navController.popBackStack() })

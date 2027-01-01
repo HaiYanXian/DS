@@ -78,6 +78,7 @@ dependencies {
     implementation(project(":feature:tools"))
     implementation(project(":feature:music"))
     implementation(project(":feature:overlay"))
+    implementation(project(":feature:ai"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

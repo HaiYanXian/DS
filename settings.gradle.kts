@@ -23,4 +23,5 @@ include(
     ":feature:tools",
     ":feature:music",
     ":feature:overlay",
+    ":feature:ai",
 )

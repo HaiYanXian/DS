@@ -795,3 +795,34 @@ repo-init/
   - 设置页正常渲染（权限状态、深色模式等）；`MainActivity` 改 `exported=false` 后仍能从前桌面图标正常启动。
 - **APK**：`/sdcard/Download/ds-toolbox-1.0.11-debug.apk`（18,724,259 字节，MD5 `833893079091f99a208e8c6d23c1409b`）；回退包 `ds-toolbox-1.0.10-debug.apk` 保留。
 - **未验证 / 待真机确认**：本地日志文件是否真的写出（proot 里访问不到 app 私有目录，且本轮无失败事件不会写日志）；深色/浅色主题补齐后的实际配色观感；悬浮窗新一轮行为（先入前台再校验权限、退出前落库、音乐按钮去抖）与各游戏暂停/退出存档的逐项实测（本轮以代码审阅 + 单测 + 2048 全链路真机验证为主）；CI 云端构建结果需在 GitHub Actions 查看。
+
+## 23. 增量迭代记录（versionCode 13 / 1.0.12）
+
+- **需求**：用户「修改一下，连接mcp，大更新。」——把应用接到 MCP（Model Context Protocol），做成一次大更新。
+- **新增模块 `:feature:ai`**（模块数 9 → 10）：
+  - `Json.kt`：极简 JSON 解析/生成（纯 Kotlin，无第三方依赖；解析结果 `Map/List/String/Long/Double/Boolean/null`），提供 `asObj/asArr/asText/asInt/asBool` 取值扩展。
+  - `Http.kt`：`HttpTransport` 抽象 + `UrlConnectionTransport`（`HttpURLConnection`，连接 15s / 读取 60s，响应头键统一小写）。不新增 okhttp/ktor 依赖。
+  - `McpClient.kt`：`McpServerConfig(id,name,url,token,enabled)`、`McpTool`、`McpToolResult`、`McpConfigCodec`（DataStore 存 JSON）；`McpClient` 实现 Streamable HTTP + JSON-RPC 2.0：`initialize`（带 `protocolVersion=2025-06-18` / `clientInfo`）→ `notifications/initialized`（失败忽略）→ `tools/list` → `tools/call`；记住 `Mcp-Session-Id`（后续请求回传），可选 `Authorization: Bearer <token>`；响应体兼容 `application/json`、SSE（`data:` 行累积）与空体（202）；HTTP 非 2xx 或 JSON-RPC `error` 抛 `McpException`。
+  - `AiApi.kt`：`AiConfig(baseUrl,apiKey,model)`（`endpoint` 自动补 `/chat/completions`）、`AiMessage/AiToolCall/AiUsage/AiCompletion`；OpenAI 兼容 `POST /chat/completions`（`stream=false`，`tools` + `tool_choice=auto`），解析 `choices[0].message.content` / `tool_calls[]` / `usage`（含 `prompt_tokens_details.cached_tokens`），非 2xx 把服务端 `error.message` 抛为 `AiException`。
+  - `AiChatEngine.kt`：`BoundTool` / `McpConn` / `AiChatResult` / `McpToolNaming`（`m{服务器序号}_{工具名}`，非法字符换 `_`）；对话循环：带工具定义请求 → 若有 `tool_calls` 则逐个调 MCP `tools/call`（结果截断 8000 字符）回填 `role=tool` → 再请求，最多 4 轮；每轮 usage 通过 `onUsage` 回调交给调用方落库，`onStep` 回调更新状态文字；工具未找到/调用失败都以文本告诉模型而不中断。
+  - `ChatHistory.kt`：`ChatLine(role,text)` + `ChatHistoryCodec`（只存 user/assistant 文本，最多 40 条；错误提示行不入记录）。
+  - `AiChatScreen.kt`：三个卡片——对话（气泡列表 / 输入框 / 发送 / 清空 / 状态行 / 「工具：N 个服务器 M 个工具；累计 Token」）、AI 接口配置（Base URL / API Key（密码掩码）/ 模型 + 保存）、MCP 服务器（列表含启用开关与删除、连接/重新连接全部、新增三字段：名称 / 地址 / 可选 Bearer 令牌）；未连接启用的服务器在首次发送时自动连接；每次 usage 写 `token_usage` 并刷新累计。
+- **接入与配置**：
+  - `SettingsKeys` 与 `SettingsRepository` 新增 `aiApiBase / aiApiKey / aiModel / mcpServers / aiChatHistory`（全部只存本机 DataStore，不入日志）；`Route.AI_CHAT = "ai_chat"`。
+  - 入口：首页「★ 推荐」新增卡片「AI 助手（MCP）」（`HomeCatalog`，glyph `AI`），工具页 `ToolsHubScreen` 顶部新增同名按钮；`MainActivity` 新增 `composable(Route.AI_CHAT)` 并注入 `app.settings` 与 `app.database.tokenUsageDao()`。
+  - `AndroidManifest.xml`：恢复 `INTERNET` 权限（注释说明只在用户填写地址后才请求）；`usesCleartextTraffic` 改为 `true`（部分局域网 MCP 服务器只有 `http://`，README / PRIVACY 已提示优先 https）。没有新增任何第三方依赖。
+  - `OverlayScreen` 的 Token 卡片说明从「当前版本未接入在线 AI 对话，因此显示 0」改为「1.0.12 起在「AI 助手（MCP）」页对话后这里会累加」——`token_usage` 表与 `TokenUsageDao` 从空表变为真实写入。
+- **版本与文档**：`AppInfo` 13 / 1.0.12；`update_notes.json` versionCode 13 + 1.0.12 中英文说明；README（模块数 10、AI 助手小节、进度/测试数字、权限表加 INTERNET 与明文提示）；PRIVACY（生效版本 1.0.12、权限表加 INTERNET、改写「不申请 INTERNET」段、第三方接口表加「AI 接口」「MCP 服务器」两行、API Key/令牌与对话记录的本地存储说明）。
+- **新增回归测试**：`feature/ai/src/test/.../AiMcpTest.kt` 10 例——JSON 往返与转义/非法输入、`McpConfigCodec` 往返与丢弃无效记录、`McpToolNaming` 清洗、`McpClient` 握手/tools/list/tools/call（SSE 与 JSON 两种响应体、session id 与 Bearer 令牌回传）、JSON-RPC error 与 HTTP 401、`AiConfig.endpoint`、`AiException` 带服务端错误信息、对话循环（工具调用→回填→回答、usage 回调两次）、轮次上限与缺失工具、对话记录编解码（丢 info 行、保留最近 40 条）。全部用假 `HttpTransport`，不联网。
+- **验证（实际输出）**：
+  - `./gradlew assembleDebug testDebugUnitTest` → `BUILD SUCCESSFUL in 28s`；15 个测试 XML 合计 **73 个用例、0 失败、0 错误**（其中 `AiMcpTest` 10 例）。
+  - `./gradlew :app:lintDebug` → `BUILD SUCCESSFUL in 1m 24s`；SARIF `total 6`，全部 warning、0 error（`UnusedAttribute`、`NewerVersionAvailable`×2、`DataExtractionRules`、`ObsoleteSdkInt`、`UseKtx`，与 1.0.11 相同，无新增）。
+  - `aapt2 dump badging` → `versionCode='13' versionName='1.0.12'`；APK 18,805,991 字节，MD5 `5df4a4f235a385413eab82544a0ef14c`。
+- **真机验证**（`install_app` 覆盖安装，未卸载、数据保留）：
+  - 首屏公告显示「更新公告（versionCode 13）」+ 1.0.12 说明；点「我已知晓」→ EDX 加载页 → 主页显示 `v1.0.12`，迷你音乐条、每日一言正常；
+  - 主页 FAB「<>」→ 工具 → 工具页顶部出现「AI 助手（MCP）」→ 进入页面：三个卡片均渲染，显示「工具：0 个服务器 / 0 个；本应用累计 Token：0」；
+  - MCP 服务器区填「DeepWiki / https://mcp.deepwiki.com/mcp」→ 「添加服务器」→ 列表出现 DeepWiki（URL、未连接、开关开）→ 「连接 / 重新连接全部」→ 页面顶部变为「已连接 1 个服务器，共 3 个工具」「工具：1 个服务器 / 3 个」（与同日用 curl 直调同一服务器 `tools/list` 得到的 3 个工具一致，证明真机联网、SSE 解析与工具计数都正常）；
+  - `stop_app` 后重新启动并再次进入 AI 页：DeepWiki 服务器仍在列表（名称 / 地址 / 开关状态从 DataStore 恢复），状态为「未连接」（连接态为会话内内存态，符合设计）；
+  - 验证完毕删除这条测试服务器（列表回到「还没有服务器」），保持设备干净。真机未安装前已有的存档、设置、主题均未受影响。
+- **未验证（原因）**：真实 AI 接口对话——没有用户提供的 API Key，所以「发送消息 → 模型返回 → token_usage 落库 → 悬浮窗 Token 卡片累加」整条链路只在单测（假 transport）验证，未在真机调真实模型；MCP `tools/call` 的真机链路同样未跑（只验证了 initialize 与 tools/list）；Bearer 令牌鉴权、局域网 `http://` 服务器也未真机验证；CI 云端结果需在 GitHub Actions 查看。
+- **已知限制**：只支持 Streamable HTTP 传输（未实现 2024-11-05 的 GET `/sse` 旧版传输）；对话非流式（无打字机效果）；对话记录只保留文本（不保留工具调用中间消息，重开后不能接着调工具链）；MCP 服务器只在「连接」或首次发送时建立会话，App 重启后需重新连接；`feature:ai` 未做独立持久化的多会话管理。

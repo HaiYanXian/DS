@@ -161,7 +161,7 @@ fun OverlayScreen() {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    "只统计本应用自己的 AI API 调用（token_usage 表）；不统计翻译、每日一言等非 AI 功能。当前版本未接入在线 AI 对话，因此显示 0。",
+                    "只统计本应用自己的 AI API 调用（token_usage 表）；不统计翻译、每日一言等非 AI 功能。1.0.12 起在「AI 助手（MCP）」页对话后这里会累加。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

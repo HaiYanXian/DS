@@ -32,6 +32,7 @@ object HomeCatalog {
         RecommendItem("translate", "翻译", "在线翻译（下一阶段）", Route.TOOL_TRANSLATE, "译", 9),
         RecommendItem("dictionary", "字典", "在线字典（下一阶段）", Route.TOOL_DICTIONARY, "典", 10),
         RecommendItem("music", "音乐", "本地音频 · 通知栏控制", Route.MUSIC_HOME, "♪", 11),
+        RecommendItem("ai", "AI 助手（MCP）", "自定义接口 · MCP 工具调用", Route.AI_CHAT, "AI", 14),
     )
 
     /** 搜索框实时过滤：按标题/副标题包含匹配。 */

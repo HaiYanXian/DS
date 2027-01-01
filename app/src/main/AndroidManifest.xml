@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 仅在用户主动填写 AI 接口 / MCP 服务器地址后，才向该地址发请求（见 PRIVACY.md） -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
@@ -23,7 +25,7 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ds"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="true">
         <!-- 启动入口由下面的 activity-alias（桌面图标）提供，本体不需要对外导出 -->
         <activity
             android:name=".MainActivity"
