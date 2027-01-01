@@ -1,6 +1,7 @@
 package com.wdsdgjx1.ds.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 data class ThemePreset(
     val id: String,
@@ -78,4 +79,30 @@ object ThemePresets {
     val all: List<ThemePreset> = listOf(default, mint, sunset, ocean, sakura, forest, violet, graphite)
 
     fun byId(id: String): ThemePreset = all.firstOrNull { it.id == id } ?: default
+
+    /** 自定义主色可选色板（选中后覆盖预设的主色，次色与背景不变）。 */
+    val customPrimaryChoices: List<Pair<String, String>> = listOf(
+        "#E03131" to "红",
+        "#F06595" to "粉",
+        "#7950F2" to "紫",
+        "#3B6EF5" to "蓝",
+        "#0C8599" to "青",
+        "#12A594" to "绿松",
+        "#2B8A3E" to "绿",
+        "#E8590C" to "橙",
+        "#F59F00" to "黄",
+        "#495057" to "灰",
+    )
+
+    /**
+     * 把自定义主色套到预设上：亮色直接用，深色提亮 35% 保证暗底可读；
+     * 传空或格式不对则返回原预设（不报错、不影响已有配置）。
+     */
+    fun withCustomPrimary(preset: ThemePreset, customPrimaryHex: String): ThemePreset {
+        val color = HexColors.parse(customPrimaryHex) ?: return preset
+        return preset.copy(
+            lightPrimary = color,
+            darkPrimary = lerp(color, Color.White, 0.35f),
+        )
+    }
 }

@@ -21,6 +21,8 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     val gatePassed: Flow<Boolean> = ds.data.map { it[K_GATE] ?: false }
     val updateNotesSeenVersion: Flow<Int> = ds.data.map { it[K_NOTES] ?: 0 }
     val themePreset: Flow<String> = ds.data.map { it[K_THEME] ?: "default" }
+    /** 自定义主色（"#RRGGBB"），空串表示沿用预设主色。 */
+    val customPrimary: Flow<String> = ds.data.map { it[K_CUSTOM_PRIMARY] ?: "" }
     /** 0 跟随系统 / 1 开 / 2 关 */
     val darkMode: Flow<Int> = ds.data.map { it[K_DARK] ?: 0 }
     val logEnabled: Flow<Boolean> = ds.data.map { it[K_LOG] ?: true }
@@ -43,6 +45,7 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     suspend fun setGatePassed(value: Boolean) = ds.edit { it[K_GATE] = value }
     suspend fun setUpdateNotesSeenVersion(value: Int) = ds.edit { it[K_NOTES] = value }
     suspend fun setThemePreset(value: String) = ds.edit { it[K_THEME] = value }
+    suspend fun setCustomPrimary(value: String) = ds.edit { it[K_CUSTOM_PRIMARY] = value }
     suspend fun setDarkMode(value: Int) = ds.edit { it[K_DARK] = value }
     suspend fun setLogEnabled(value: Boolean) = ds.edit { it[K_LOG] = value }
     suspend fun setIconOrderLocked(value: Boolean) = ds.edit { it[K_LOCK] = value }
@@ -64,6 +67,7 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
         private val K_GATE = booleanPreferencesKey(SettingsKeys.GATE_PASSED)
         private val K_NOTES = intPreferencesKey(SettingsKeys.UPDATE_NOTES_SEEN_VERSION)
         private val K_THEME = stringPreferencesKey(SettingsKeys.THEME_PRESET)
+        private val K_CUSTOM_PRIMARY = stringPreferencesKey(SettingsKeys.CUSTOM_PRIMARY)
         private val K_DARK = intPreferencesKey(SettingsKeys.DARK_MODE)
         private val K_LOG = booleanPreferencesKey(SettingsKeys.LOG_ENABLED)
         private val K_LOCK = booleanPreferencesKey(SettingsKeys.ICON_ORDER_LOCKED)

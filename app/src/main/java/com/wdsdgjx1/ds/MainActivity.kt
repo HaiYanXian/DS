@@ -52,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,6 +98,8 @@ import com.wdsdgjx1.ds.feature.home.HomeScreen
 import com.wdsdgjx1.ds.feature.home.imagePermissionGranted
 import com.wdsdgjx1.ds.feature.home.SettingsScreen
 import com.wdsdgjx1.ds.feature.home.StartupContent
+import com.wdsdgjx1.ds.feature.home.AlbumBackground
+import com.wdsdgjx1.ds.feature.home.CustomQuoteItem
 import com.wdsdgjx1.ds.feature.home.StartupViewModel
 import com.wdsdgjx1.ds.feature.music.MusicScreen
 import com.wdsdgjx1.ds.feature.overlay.OverlayScreen
@@ -117,13 +120,14 @@ class MainActivity : ComponentActivity() {
             val presetId by app.settings.themePreset.collectAsStateWithLifecycle(initialValue = "default")
             val darkMode by app.settings.darkMode.collectAsStateWithLifecycle(initialValue = 0)
             val logEnabled by app.settings.logEnabled.collectAsStateWithLifecycle(initialValue = true)
+            val customPrimary by app.settings.customPrimary.collectAsStateWithLifecycle(initialValue = "")
             LaunchedEffect(logEnabled) { AppLog.enabled = logEnabled }
             val darkTheme = when (darkMode) {
                 1 -> true
                 2 -> false
                 else -> isSystemInDarkTheme()
             }
-            DsTheme(preset = ThemePresets.byId(presetId), darkTheme = darkTheme) {
+            DsTheme(preset = ThemePresets.byId(presetId), darkTheme = darkTheme, customPrimaryHex = customPrimary) {
                 AppRoot(app)
             }
         }
@@ -185,17 +189,22 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
     val bgImage by app.settings.backgroundImage.collectAsStateWithLifecycle(initialValue = "")
     val miniCollapsed by app.settings.miniPlayerCollapsed.collectAsStateWithLifecycle(initialValue = false)
     val randomAlbum by app.settings.randomAlbumEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val customPrimary by app.settings.customPrimary.collectAsStateWithLifecycle(initialValue = "")
+    val customQuotes by app.quoteRepository.customQuotes.collectAsStateWithLifecycle(initialValue = emptyList())
     val lifecycleOwner = LocalLifecycleOwner.current
     var notifGranted by remember { mutableStateOf(notificationEnabled(context)) }
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var imagesGranted by remember { mutableStateOf(imagesGranted(context)) }
     var dateKey by remember { mutableStateOf(LocalDate.now().toString()) }
+    var resumeTick by remember { mutableIntStateOf(0) }
+    var albumUri by remember { mutableStateOf("") }
     fun refreshPermissions() {
         notifGranted = notificationEnabled(context)
         overlayGranted = Settings.canDrawOverlays(context)
         imagesGranted = imagesGranted(context)
         // 跨零点后回到前台要换新的一天，否则「每日一言」仍是昨天的缓存
         dateKey = LocalDate.now().toString()
+        resumeTick += 1
     }
     val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refreshPermissions() }
     DisposableEffect(lifecycleOwner) {
@@ -205,6 +214,17 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    // 随机相册图：开启且有图片权限时，每次回到前台从相册里重新抽一张作主页背景
+    LaunchedEffect(randomAlbum, imagesGranted, dateKey, resumeTick) {
+        albumUri = if (randomAlbum && imagesGranted) {
+            runCatching {
+                AlbumBackground.pickRandom(context, seed = dateKey.hashCode() * 31 + resumeTick)
+            }.getOrNull().orEmpty()
+        } else {
+            ""
+        }
+    }
+
     var quoteText by remember { mutableStateOf("加载中…") }
     LaunchedEffect(dateKey) {
         quoteText = runCatching { app.quoteRepository.todayQuote(dateKey) }.getOrElse {
@@ -281,7 +301,7 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         notesText = notes.zh,
                         recommendOrder = recommendOrder,
                         orderLocked = orderLocked,
-                        backgroundImageUri = bgImage,
+                        backgroundImageUri = albumUri.ifBlank { bgImage },
                         backgroundColorHex = bgColor,
                         onToggleOrderLock = { scope.launch { app.settings.setIconOrderLocked(!orderLocked) } },
                         onReorder = { order -> scope.launch { app.settings.setRecommendOrder(order) } },
@@ -328,11 +348,16 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         backgroundColor = bgColor,
                         backgroundImage = bgImage,
                         randomAlbumEnabled = randomAlbum,
+                        customPrimary = customPrimary,
+                        customQuotes = customQuotes.map { CustomQuoteItem(id = it.id, text = it.content) },
                         onSelectPreset = { id -> scope.launch { app.settings.setThemePreset(id) } },
                         onRandomAlbumChange = { v -> scope.launch { app.settings.setRandomAlbumEnabled(v) } },
                         onSubtitleChange = { v -> scope.launch { app.settings.setHomeSubtitle(v) } },
                         onBackgroundColorChange = { v -> scope.launch { app.settings.setBackgroundColor(v) } },
                         onBackgroundImageChange = { v -> scope.launch { app.settings.setBackgroundImage(v) } },
+                        onCustomPrimaryChange = { v -> scope.launch { app.settings.setCustomPrimary(v) } },
+                        onAddQuote = { text -> scope.launch { runCatching { app.quoteRepository.addCustom(text) } } },
+                        onRemoveQuote = { id -> scope.launch { runCatching { app.quoteRepository.removeCustom(id) } } },
                     )
                 }
                 composable(Route.GAMES_HUB) {

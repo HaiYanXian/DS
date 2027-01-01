@@ -20,48 +20,55 @@ private val DsShapes = Shapes(
 )
 
 @Composable
-fun DsTheme(preset: ThemePreset, darkTheme: Boolean, content: @Composable () -> Unit) {
+fun DsTheme(
+    preset: ThemePreset,
+    darkTheme: Boolean,
+    customPrimaryHex: String = "",
+    content: @Composable () -> Unit,
+) {
+    // 自定义主色只覆盖 primary（次色/背景仍用预设）；没设或格式不对时原样用预设
+    val p = ThemePresets.withCustomPrimary(preset, customPrimaryHex)
     // 以预设的 primary/secondary/background/surface 为基准派生容器、描边与文字色，
     // 避免剩下十几项回退到 Material 默认紫灰与预设不搭
     val scheme = if (darkTheme) {
         darkColorScheme(
-            primary = preset.darkPrimary,
+            primary = p.darkPrimary,
             onPrimary = Color(0xFF10131A),
-            primaryContainer = lerp(preset.darkSurface, preset.darkPrimary, 0.28f),
-            onPrimaryContainer = lerp(preset.darkPrimary, Color.White, 0.55f),
-            secondary = preset.darkSecondary,
+            primaryContainer = lerp(p.darkSurface, p.darkPrimary, 0.28f),
+            onPrimaryContainer = lerp(p.darkPrimary, Color.White, 0.55f),
+            secondary = p.darkSecondary,
             onSecondary = Color(0xFF10131A),
-            secondaryContainer = lerp(preset.darkSurface, preset.darkSecondary, 0.26f),
-            onSecondaryContainer = lerp(preset.darkSecondary, Color.White, 0.55f),
-            background = preset.darkBackground,
-            onBackground = lerp(preset.darkSurface, Color.White, 0.92f),
-            surface = preset.darkSurface,
-            onSurface = lerp(preset.darkSurface, Color.White, 0.92f),
-            surfaceVariant = lerp(preset.darkBackground, preset.darkPrimary, 0.10f),
-            onSurfaceVariant = lerp(preset.darkSurface, Color.White, 0.72f),
-            outline = lerp(preset.darkSurface, Color.White, 0.35f),
-            outlineVariant = lerp(preset.darkSurface, Color.White, 0.18f),
+            secondaryContainer = lerp(p.darkSurface, p.darkSecondary, 0.26f),
+            onSecondaryContainer = lerp(p.darkSecondary, Color.White, 0.55f),
+            background = p.darkBackground,
+            onBackground = lerp(p.darkSurface, Color.White, 0.92f),
+            surface = p.darkSurface,
+            onSurface = lerp(p.darkSurface, Color.White, 0.92f),
+            surfaceVariant = lerp(p.darkBackground, p.darkPrimary, 0.10f),
+            onSurfaceVariant = lerp(p.darkSurface, Color.White, 0.72f),
+            outline = lerp(p.darkSurface, Color.White, 0.35f),
+            outlineVariant = lerp(p.darkSurface, Color.White, 0.18f),
             error = Color(0xFFFF8A80),
             onError = Color(0xFF2A0A0A),
         )
     } else {
         lightColorScheme(
-            primary = preset.lightPrimary,
+            primary = p.lightPrimary,
             onPrimary = Color.White,
-            primaryContainer = lerp(preset.lightSurface, preset.lightPrimary, 0.16f),
-            onPrimaryContainer = lerp(preset.lightPrimary, Color.Black, 0.35f),
-            secondary = preset.lightSecondary,
+            primaryContainer = lerp(p.lightSurface, p.lightPrimary, 0.16f),
+            onPrimaryContainer = lerp(p.lightPrimary, Color.Black, 0.35f),
+            secondary = p.lightSecondary,
             onSecondary = Color.White,
-            secondaryContainer = lerp(preset.lightSurface, preset.lightSecondary, 0.18f),
-            onSecondaryContainer = lerp(preset.lightSecondary, Color.Black, 0.35f),
-            background = preset.lightBackground,
+            secondaryContainer = lerp(p.lightSurface, p.lightSecondary, 0.18f),
+            onSecondaryContainer = lerp(p.lightSecondary, Color.Black, 0.35f),
+            background = p.lightBackground,
             onBackground = Color(0xFF1A1C1E),
-            surface = preset.lightSurface,
+            surface = p.lightSurface,
             onSurface = Color(0xFF1A1C1E),
-            surfaceVariant = lerp(preset.lightBackground, preset.lightPrimary, 0.08f),
+            surfaceVariant = lerp(p.lightBackground, p.lightPrimary, 0.08f),
             onSurfaceVariant = Color(0xFF44474E),
-            outline = lerp(preset.lightSurface, Color.Black, 0.32f),
-            outlineVariant = lerp(preset.lightSurface, Color.Black, 0.16f),
+            outline = lerp(p.lightSurface, Color.Black, 0.32f),
+            outlineVariant = lerp(p.lightSurface, Color.Black, 0.16f),
             error = Color(0xFFB3261E),
             onError = Color.White,
         )

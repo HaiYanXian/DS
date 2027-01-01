@@ -844,3 +844,23 @@ repo-init/
   - `aapt2 dump badging` → `versionCode='14' versionName='1.0.13'`；APK 18,904,703 字节。
 - **外部接口实测（本机 curl）**：`clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=zh-CN&q=hello%20world` → `[["你好世界","en"]]`；`dict.youdao.com/suggest?num=3&doctype=json&q=apple` → `entries[{entry,explain}]`；`api.dictionaryapi.dev/api/v2/entries/en/hello` → 音标/释义 JSON；`api.mymemory.translated.net` → 「今日免费额度已用完」警告（已在代码里当失败处理）；`edge.microsoft.com/translate/auth`（Bing）→ 空 token（未采用）。
 - **未验证 / 已知限制**：真机上的翻译与字典在线请求未逐个实测（依赖设备当时网络）；计算器只做数值求值，不做符号求导/解方程/画图（不引 Symja）；翻译离线只能是 40 句短语；字典离线词表 150 词；桌宠的窗口拖拽/喂食/抚摸手感与前台服务通知未逐个真机实测（本轮以单测 + 编译 + 覆盖安装为主）；CI 云端结果需在 GitHub Actions 查看。
+
+## 25. 增量迭代记录（versionCode 15 / 1.0.14）
+
+- **目标**：把「自定义」分区里只做了一半或没有入口的项目补完。
+- **改动（实际执行）**：
+  - `core:designsystem` 新增 `HexColors.kt`：纯 Kotlin 的十六进制颜色解析（接 `RRGGBB` / `#RRGGBB` / `AARRGGBB` / `#AARRGGBB`，`normalize()` 转大写、非法返回 null，`parse()` 返回 Compose `Color`），不依赖 `android.graphics.Color.parseColor`，可直接 JVM 单测。
+  - `ThemePreset.kt` 新增 `ThemePresets.customPrimaryChoices`（10 色板：红/粉/紫/蓝/青/绿松/绿/橙/黄/灰）与 `withCustomPrimary(preset, hex)`：**只覆盖** `lightPrimary`（直接用）与 `darkPrimary`（`lerp(color, White, 0.35)` 保证暗底可读），次色/背景不变；空串或非法值原样返回预设。
+  - `DsTheme` 新增 `customPrimaryHex: String = ""` 参数，`MainActivity` 从 `settings.customPrimary` 传入。
+  - `SettingsKeys.CUSTOM_PRIMARY = "custom_primary"`（已加入 `ALL`）；`SettingsRepository` 新增 `customPrimary` Flow 与 `setCustomPrimary()`。
+  - `feature:home` 新增 `AlbumBackground.kt`：`pickIndex(count, seed)`（纯函数，空相册 -1、负/极值 seed 安全）+ `pickRandom(context, seed)`（MediaStore 按 `DATE_MODIFIED DESC` 取最近 400 张图片的 `_ID`，随机挑一张返回 `content://` URI；无权限/相册为空/查询异常返回 null）。`MainActivity` 用 `LaunchedEffect(randomAlbum, imagesGranted, dateKey, resumeTick)` 在每次回到前台重抽（`ON_RESUME` 时 `resumeTick += 1`），主页背景优先级：**随机相册图 → 已选背景图 → 背景纯色 → 主题背景**。
+  - `CustomizationScreen.kt` 重写：副标题（可一键恢复默认）、8 套预设 + **自定义主色**（色板选中 / 取消）、背景纯色（7 个预设 + 自定义 `#RRGGBB` 输入，非法仅提示、不写入）、背景图（Photo Picker 不变）、随机相册图（文案改为真实行为）、**自定义每日一言**（输入≤120 字 + 添加 + 列表逐条删除）、桌面图标切换；新增 `CustomQuoteItem(id, text)` 供 `MainActivity` 从 Room `quote_custom` 映射，并通过 `QuoteRepository.addCustom/removeCustom` 写入/删除。
+  - `AppInfo` 15 / 1.0.14；`update_notes.json` versionCode 15（中英）；`README.md`、`PRIVACY.md`（生效版本 1.0.14、图片权限说明改为“随机取一张相册图作背景、不上传”）同步。
+- **新增回归测试**：`feature:home/CustomizationTest` 6 例（十六进制规范化与非法值、ARGB 解析、自定义主色只改主色且空/非法回退、色板全部合法、相册下标边界、`SettingsKeys.ALL` 包含 `custom_primary`）。
+- **验证（实际输出）**：
+  - `./gradlew assembleDebug testDebugUnitTest` → `BUILD SUCCESSFUL`；**18 个测试 XML 合计 93 用例、0 失败、0 错误**。
+  - `./gradlew :app:lintDebug` → `BUILD SUCCESSFUL`；SARIF 共 **6 条**（全部 warning、0 error；曾因 `resumeTick` 用 `mutableStateOf(0)` 出现过第 7 条 `AutoboxingStateCreation`，改为 `mutableIntStateOf(0)` 后消除）。
+  - `aapt2 dump badging` → `versionCode='15' versionName='1.0.14'`；最终覆盖安装的 APK 19,182,477 字节（MD5 `b142dd777f1f4a7226d0d22f2d913b59`）。
+  - 真机验证中发现的问题已修：自定义页的操作反馈原本在页面顶部（改动多在下半部，切完看不到），改为固定浮在底部的胶囊提示（不跟随滚动，点一下关闭）。
+- **真机验证（实际输出）**：覆盖安装后 `mt_apk_list_installed_apps` 读到 `versionName=1.0.14 / versionCode=15 / size=19182477`；自定义页出现「自定义主色」10 色板与「取消自定义主色」；点「红」→ 提示「主色已改为「红」（次色与背景仍用当前预设）」；自定义颜色填非法值仅提示不写入，填 `#112233` → 提示「背景纯色已设为 #112233」；自定义每日一言添加「慢慢来，比较快。」→ 列表显示「已添加 1 条（仅存本机）」+ 条目 + 删除按钮，点删除后回到空列表并提示已删除；「随机相册图」开关为开且有图片权限时，主页截图确认背景已是相册图片；测完已把背景恢复为「默认」并取消自定义主色、删除测试条目，并重新开启桌宠（覆盖安装会停掉其前台服务）。
+- **未验证 / 已知限制**：自定义主色的实际配色观感只靠代码与截图粗看（截图确认主题已换成主色，但没有逐套对比）；相册图取图只验证了“能取到并显示”，未逐个验证权限被拒/相册为空/图片解码失败的回退分支（已写 runCatching 回退，未真机触发）；在线音乐账号源、倒数日提醒调度仍为已知缺口。

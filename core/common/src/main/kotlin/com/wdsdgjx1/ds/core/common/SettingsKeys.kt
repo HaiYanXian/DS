@@ -6,6 +6,7 @@ object SettingsKeys {
     const val GATE_PASSED = "gate_passed"
     const val UPDATE_NOTES_SEEN_VERSION = "update_notes_seen_version"
     const val THEME_PRESET = "theme_preset"
+    const val CUSTOM_PRIMARY = "custom_primary"
     const val DARK_MODE = "dark_mode"
     const val LOG_ENABLED = "log_enabled"
     const val ICON_ORDER_LOCKED = "icon_order_locked"
@@ -24,7 +25,7 @@ object SettingsKeys {
 
     val ALL: List<String> = listOf(
         DISCLAIMER_ACCEPTED, GATE_PASSED, UPDATE_NOTES_SEEN_VERSION,
-        THEME_PRESET, DARK_MODE, LOG_ENABLED,
+        THEME_PRESET, CUSTOM_PRIMARY, DARK_MODE, LOG_ENABLED,
         ICON_ORDER_LOCKED, RANDOM_ALBUM_ENABLED, RECOMMEND_ORDER, FAB_ACTION, HOME_SUBTITLE,
         BACKGROUND_COLOR, BACKGROUND_IMAGE, MINI_PLAYER_COLLAPSED,
         AI_API_BASE, AI_API_KEY, AI_MODEL, MCP_SERVERS, AI_CHAT_HISTORY,
