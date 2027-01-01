@@ -1,6 +1,6 @@
 # DS 工具箱 隐私政策（PRIVACY）
 
-生效版本：1.0.14（versionCode 15）
+生效版本：1.0.15（versionCode 16）
 包名：`com.wdsdgjx1.ds`
 开源地址：https://github.com/HaiYanXian/DS
 联系方式：a2158025652@Outlook.com
@@ -18,10 +18,10 @@ DS 工具箱是学生开发的免费开源软件（GPL-3.0），按「现状」�
 | `INTERNET` | 仅在「AI 助手（MCP）」页向你自己填写的 AI 接口与 MCP 服务器地址发请求 | 不主动申请；只有你填好地址并主动发送消息或点连接时才会联网 |
 | `POST_NOTIFICATIONS` | 音乐播放通知与倒数日提醒 | 首次播放音乐、首次创建倒数日提醒前 |
 | `SYSTEM_ALERT_WINDOW`（悬浮窗） | 显示你主动开启的桌面悬浮控制面板 | 你主动点开「开启悬浮窗」时 |
-| `READ_MEDIA_IMAGES`（Android 13+）/ `READ_EXTERNAL_STORAGE`（Android 12 及以下） | 仅当你主动开启「随机相册图」开关时，读取相册最近图片的 URI 并随机取一张作为主页背景（只在本地解码显示，不上传；每次回到应用重新抽取） | 你主动打开该开关时 |
+| `READ_MEDIA_IMAGES`（Android 13+）/ `READ_EXTERNAL_STORAGE`（Android 12 及以下） | 仅当你主动开启「随机照片」且没有自己指定照片时，读取相册最近图片的 URI 并随机取一张作为主页背景（只在本地解码显示，不上传；若用系统照片选择器指定了自定义随机照片，则不需要该权限） | 你主动打开该开关时 |
 | `READ_MEDIA_VISUAL_USER_SELECTED`（Android 14+） | Android 14 的「仅允许部分照片」授权也算已授予，不反复索取 | 同上一行 |
 
-> 当前版本（1.0.14）：每日一言、游戏、数学计算机、音乐、**桌宠**全部本地运行，**不会发起任何后台联网、轮询或定时刷新**；`INTERNET` 权限只在三种地方用到：① 「AI 助手（MCP）」页你自己填写的接口地址与 MCP 服务器地址；② 翻译页你主动点「翻译」时请求公开接口（Google 公开端点 / MyMemory）；③ 字典页你主动点「查询」时请求公开接口（有道 suggest / Free Dictionary API）。不使用 `ACCESS_NETWORK_STATE`。
+> 当前版本（1.0.15）：每日一言、游戏、数学计算机、音乐、**桌宠**全部本地运行，**不会发起任何后台联网、轮询或定时刷新**；`INTERNET` 权限只在三种地方用到：① 「AI 助手（MCP）」页你自己填写的接口地址与 MCP 服务器地址；② 翻译页你主动点「翻译」时请求公开接口（Google 公开端点 / MyMemory）；③ 字典页你主动点「查询」时请求公开接口（有道 suggest / Free Dictionary API）。不使用 `ACCESS_NETWORK_STATE`。
 
 - 不申请/不使用：无障碍服务、Shizuku、短信、通讯录、精确闹钟（`SCHEDULE_EXACT_ALARM`）。
 - 拒绝权限不会崩溃，也不会反复弹窗；功能会降级并给出说明。

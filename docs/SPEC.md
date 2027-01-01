@@ -864,3 +864,22 @@ repo-init/
   - 真机验证中发现的问题已修：自定义页的操作反馈原本在页面顶部（改动多在下半部，切完看不到），改为固定浮在底部的胶囊提示（不跟随滚动，点一下关闭）。
 - **真机验证（实际输出）**：覆盖安装后 `mt_apk_list_installed_apps` 读到 `versionName=1.0.14 / versionCode=15 / size=19182477`；自定义页出现「自定义主色」10 色板与「取消自定义主色」；点「红」→ 提示「主色已改为「红」（次色与背景仍用当前预设）」；自定义颜色填非法值仅提示不写入，填 `#112233` → 提示「背景纯色已设为 #112233」；自定义每日一言添加「慢慢来，比较快。」→ 列表显示「已添加 1 条（仅存本机）」+ 条目 + 删除按钮，点删除后回到空列表并提示已删除；「随机相册图」开关为开且有图片权限时，主页截图确认背景已是相册图片；测完已把背景恢复为「默认」并取消自定义主色、删除测试条目，并重新开启桌宠（覆盖安装会停掉其前台服务）。
 - **未验证 / 已知限制**：自定义主色的实际配色观感只靠代码与截图粗看（截图确认主题已换成主色，但没有逐套对比）；相册图取图只验证了“能取到并显示”，未逐个验证权限被拒/相册为空/图片解码失败的回退分支（已写 runCatching 回退，未真机触发）；在线音乐账号源、倒数日提醒调度仍为已知缺口。
+
+## 26. 增量迭代记录（versionCode 16 / 1.0.15）
+
+- **目标**：① 悬浮窗全部功能的开关搬进设置，关总开关后没有悬浮窗功能；② 随机照片默认关闭且可自定义随机照片；③ 用 MT 管理器目录里的图片做软件图标；④ 自定义颜色改成色盘点选。
+- **改动（实际执行）**：
+  - **设置页新增「悬浮窗功能」卡**（`SettingsScreen` 新增参数 `overlayEnabled / onOverlayEnabledChange / panelRunning / onPanelToggle / petRunning / onPetToggle`）：总开关（默认开）+ 桌面悬浮窗面板 + 桌宠；没悬浮窗权限时打开开关会先跳系统授权页；两个子开关的状态由 `MainActivity` 轮询真实服务回查（`serviceRunning(ActivityManager)` / `PetService.running`，1.5s 一次）。
+  - `SettingsKeys` 新增 `OVERLAY_ENABLED = "overlay_enabled"`（默认 true）与 `RANDOM_PHOTOS = "random_photos"`；`SettingsRepository` 新增 `overlayEnabled`、`randomPhotos` 与 setter。
+  - **总开关关闭 = 没有悬浮窗功能**：`MainActivity` 的 `LaunchedEffect(overlayEnabled)` 立即给 `OverlayService` / `PetService` 发 STOP 并 `stopService`；`OverlayScreen(overlayEnabled=…)` 顶部显示「悬浮窗功能已在「设置」里关闭」并隐藏权限/悬浮窗/桌宠卡片；`OverlayScreen` 里的「开启悬浮窗/关闭悬浮窗/开启桌宠/关闭桌宠」按钮删除，改为只显示运行状态并提示「开关在设置」；保留喂食/抚摸、刷新、AI 助手（MCP）与 Token 用量。
+  - **自定义随机照片**：`AlbumBackground` 新增 `MAX_CUSTOM_PHOTOS = 30`、`joinPhotoUris / parsePhotoUris / pickFromList`，`pickRandom(context, seed, customUris)` 先看自定义列表、再回退 MediaStore 相册；`CustomizationScreen` 用 `PickMultipleVisualMedia(30)` 多选并 `takePersistableUriPermission`，可「清除已选」；已有自定义照片时打开开关不申请图片权限。开关默认关闭（`K_ALBUM ?: false`）。
+  - **自定义颜色改色盘**：新增 `core:designsystem/ColorPalette`（8×8 = 64 色：红橙黄绿青蓝紫各 8 级 + 黑白灰一行）；`CustomizationScreen` 的主色与背景色都改成「打开色盘选…」+ 64 个圆点色块（选中带 3dp 描边），删掉原十六进制输入框；删除已被取代的 `ThemePresets.customPrimaryChoices`。
+  - **软件图标**：从 MT 管理器目录 `/sdcard/MT2/mcp/桌面图标.jpg`（MT MCP `mt_file_list` 读到，320×320）用 JDK `ImageIO` 生成 5 个密度 `app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher_art_foreground.png`（108dp 画布内 78dp 图、最近邻缩放保持像素感）；`mipmap-anydpi-v26/ic_launcher.xml` 改为 `background=@color/ic_launcher_art_background(#FFFFFF)` + `foreground=@mipmap/ic_launcher_art_foreground`，`monochrome` 仍用原矢量；`ic_launcher_alt.xml`（备选图标）不动。同步删除已无用的 `colors.xml/ic_launcher_background`，把 3 处 `Uri.parse` 改成 `toUri()`。
+  - `AppInfo` 16 / 1.0.15；`update_notes.json` versionCode 16（中英）；README / PRIVACY / 本节；设置页权限文案里的「随机相册图」改为「随机照片」并说清申请时机。
+- **新增测试**：`CustomizationTest` 扩到 8 例（新增：色盘 64 色合法且去重、自定义随机照片编码/解码/去重/封顶/抽签）。
+- **验证（实际输出）**：
+  - `./gradlew assembleDebug testDebugUnitTest` → `BUILD SUCCESSFUL`；**18 个测试 XML 合计 95 用例、0 失败、0 错误**。
+  - `./gradlew :app:lintDebug` → `BUILD SUCCESSFUL`；SARIF **5 条**（全 warning、0 error；1.0.14 是 6 条，本轮把 3 处 `Uri.parse` 改 `toUri()` 去掉了 UseKtx，因换图标删掉无用的 `ic_launcher_background` 去掉 UnusedResources）。
+  - `aapt2 dump badging` → `versionCode='16' versionName='1.0.15'`；APK 19,671,182 字节（MD5 `ed34aad17cd1afbc24efedc4261b54f4`）；`aapt2 dump resources` 确认 `mipmap/ic_launcher_art_foreground` 有 mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi 五份 PNG。
+- **真机验证（实际输出）**：设置页出现「悬浮窗功能」卡，三个开关默认状态为：总开关开、面板未开、桌宠未开；打开桌宠开关 → 卡片变「桌宠：运行中」且 `list_windows` 出现独立小窗口（341×341）；关掉总开关 → 卡片变「已关闭」提示，桌宠窗口从 `list_windows` 消失；此时悬浮窗页只显示「悬浮窗功能已在「设置」里关闭」+ AI 助手（MCP）+ Token 用量；再次打开总开关 → 两个子开关回来，重新开桌宠后又出现桌宠窗口。自定义页：主色与背景色都是「打开色盘选…」按钮，打开后无障碍树里有 64 个色块（8 行×8 列），点蓝色块 → 「当前：#3B6EF5」+ 提示「主色已改为 #3B6EF5」，点「取消自定义主色」恢复；随机照片段开关为关（默认关），有「选择自定义随机照片」按钮与说明；桌面图标段「默认图标」已切到新图标（`activityName` 从「DS 工具」变回「DS 工具箱」）。
+- **未验证 / 已知限制**：没有在真机上用系统照片选择器实际多选自定义随机照片（开关与按钮存在、编码/解码与抽签有单测）；没有在真机桌面上截图看到新图标（只验证了资源打进 APK、默认别名生效）；相册随机取图仍依赖图片权限。

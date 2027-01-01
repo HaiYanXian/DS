@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun OverlayScreen(onOpenAi: () -> Unit = {}) {
+fun OverlayScreen(overlayEnabled: Boolean = true, onOpenAi: () -> Unit = {}) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -82,6 +82,20 @@ fun OverlayScreen(onOpenAi: () -> Unit = {}) {
     ) {
         Text("悬浮窗", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
+        if (!overlayEnabled) {
+            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("悬浮窗功能已在「设置」里关闭", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "桌面悬浮窗与桌宠不会显示，也不能在这一页开启；需要时到「设置 → 悬浮窗功能」重新打开总开关。下面保留 AI 助手（MCP）与 Token 用量。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        if (overlayEnabled) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("系统悬浮窗权限", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -110,37 +124,12 @@ fun OverlayScreen(onOpenAi: () -> Unit = {}) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                runCatching {
-                                    val intent = Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_START)
-                                    context.startForegroundService(intent)
-                                }.onSuccess {
-                                    // 只在真的发起成功后置为运行中，失败时回查服务真实状态
-                                    running = true
-                                    message = "已请求启动悬浮窗（拖拽可贴边并自动记忆位置）"
-                                }.onFailure {
-                                    running = isServiceRunning(context, OverlayService::class.java)
-                                    message = "启动悬浮窗失败：${it.message}"
-                                }
-                            },
-                            enabled = !running,
-                            modifier = Modifier.weight(1f),
-                        ) { Text(if (running) "悬浮窗运行中" else "开启悬浮窗") }
-                        OutlinedButton(
-                            onClick = {
-                                runCatching {
-                                    context.startService(Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_STOP))
-                                    context.stopService(Intent(context, OverlayService::class.java))
-                                }
-                                running = false
-                                message = "已关闭悬浮窗并请求释放服务"
-                            },
-                            enabled = running,
-                            modifier = Modifier.weight(1f),
-                        ) { Text("关闭悬浮窗") }
-                    }
+                    Text(
+                        "开关在「设置 → 悬浮窗功能」；桌面悬浮窗当前：${if (running) "运行中" else "未开启"}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 OutlinedButton(
                     onClick = {
@@ -172,40 +161,12 @@ fun OverlayScreen(onOpenAi: () -> Unit = {}) {
                     "Lv.${petState.level}（${petState.expInLevel}/${PetState.EXP_PER_LEVEL}） · 饱食 ${petState.fullness} · 心情 ${petState.mood} · ${petState.moodLabel()} ${petState.face()}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            hasPermission = Settings.canDrawOverlays(context)
-                            if (!hasPermission) {
-                                message = "请先授予悬浮窗权限，再开启桌宠"
-                            } else {
-                                runCatching {
-                                    context.startForegroundService(Intent(context, PetService::class.java).setAction(PetService.ACTION_START))
-                                }.onSuccess {
-                                    petRunning = true
-                                    message = "已请求开启桌宠（拖动可移动，单击抚摸，双击喂食）"
-                                }.onFailure {
-                                    petRunning = PetService.running
-                                    message = "开启桌宠失败：${it.message}"
-                                }
-                            }
-                        },
-                        enabled = !petRunning,
-                        modifier = Modifier.weight(1f),
-                    ) { Text(if (petRunning) "桌宠运行中" else "开启桌宠") }
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_STOP))
-                                context.stopService(Intent(context, PetService::class.java))
-                            }
-                            petRunning = false
-                            message = "已关闭桌宠"
-                        },
-                        enabled = petRunning,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("关闭桌宠") }
-                }
+                Text(
+                    "开关在「设置 → 悬浮窗功能」；桌宠当前：${if (petRunning) "运行中" else "未开启"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (petRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { runCatching { context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_FEED)) } },
@@ -225,6 +186,8 @@ fun OverlayScreen(onOpenAi: () -> Unit = {}) {
                 )
             }
         }
+
+        }   // if (overlayEnabled)
 
         // AI 助手（MCP）：入口收到悬浮窗功能区里
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), modifier = Modifier.fillMaxWidth()) {

@@ -11,6 +11,8 @@ object SettingsKeys {
     const val LOG_ENABLED = "log_enabled"
     const val ICON_ORDER_LOCKED = "icon_order_locked"
     const val RANDOM_ALBUM_ENABLED = "random_album_enabled"
+    const val RANDOM_PHOTOS = "random_photos"
+    const val OVERLAY_ENABLED = "overlay_enabled"
     const val RECOMMEND_ORDER = "recommend_order"
     const val FAB_ACTION = "fab_action"
     const val HOME_SUBTITLE = "home_subtitle"
@@ -26,7 +28,7 @@ object SettingsKeys {
     val ALL: List<String> = listOf(
         DISCLAIMER_ACCEPTED, GATE_PASSED, UPDATE_NOTES_SEEN_VERSION,
         THEME_PRESET, CUSTOM_PRIMARY, DARK_MODE, LOG_ENABLED,
-        ICON_ORDER_LOCKED, RANDOM_ALBUM_ENABLED, RECOMMEND_ORDER, FAB_ACTION, HOME_SUBTITLE,
+        ICON_ORDER_LOCKED, RANDOM_ALBUM_ENABLED, RANDOM_PHOTOS, OVERLAY_ENABLED, RECOMMEND_ORDER, FAB_ACTION, HOME_SUBTITLE,
         BACKGROUND_COLOR, BACKGROUND_IMAGE, MINI_PLAYER_COLLAPSED,
         AI_API_BASE, AI_API_KEY, AI_MODEL, MCP_SERVERS, AI_CHAT_HISTORY,
     )

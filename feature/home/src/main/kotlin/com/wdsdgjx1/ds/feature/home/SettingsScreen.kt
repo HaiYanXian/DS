@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,12 @@ fun SettingsScreen(
     onRequestNotification: () -> Unit = {},
     onOpenOverlaySettings: () -> Unit = {},
     onOpenCacheCleaner: () -> Unit = {},
+    overlayEnabled: Boolean = true,
+    onOverlayEnabledChange: (Boolean) -> Unit = {},
+    panelRunning: Boolean = false,
+    onPanelToggle: (Boolean) -> Unit = {},
+    petRunning: Boolean = false,
+    onPetToggle: (Boolean) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -50,14 +57,58 @@ fun SettingsScreen(
                 Text("通知（POST_NOTIFICATIONS）：${if (notificationGranted) "已授予" else "未授予"}", color = if (notificationGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                 Text("申请时机：首次播放音乐；拒绝不影响播放。", style = MaterialTheme.typography.bodySmall)
                 Text("悬浮窗（SYSTEM_ALERT_WINDOW）：${if (overlayGranted) "已授予" else "未授予"}", color = if (overlayGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                Text("申请时机：仅在“悬浮窗”页主动开启时跳系统授权页，需用户手动打开开关。", style = MaterialTheme.typography.bodySmall)
-                Text("图片/存储（随机相册图）：${if (imagesGranted) "已授予" else "未授予（Photo Picker 选背景图无需权限）"}", color = if (imagesGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("申请时机：仅在自定义页主动打开“随机相册图”开关时。", style = MaterialTheme.typography.bodySmall)
+                Text("申请时机：在「悬浮窗功能」里开启面板/桌宠但未授权时跳系统授权页，需用户手动打开开关。", style = MaterialTheme.typography.bodySmall)
+                Text("图片/存储（随机照片）：${if (imagesGranted) "已授予" else "未授予（自己指定随机照片 / 背景图走 Photo Picker，无需权限）"}", color = if (imagesGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("申请时机：仅在自定义页打开「随机照片」开关且没有自己指定照片时。", style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onRequestNotification, modifier = Modifier.weight(1f)) { Text("申请通知权限") }
                     OutlinedButton(onClick = onOpenOverlaySettings, modifier = Modifier.weight(1f)) { Text("悬浮窗授权页") }
                 }
                 Text("以上状态为系统实际查询结果；拒绝后功能降级，不崩溃、不重复弹窗。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        // 悬浮窗全部功能的开关集中在设置页；总开关关掉后桌面上不会有任何悬浮窗/桌宠
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("悬浮窗功能", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = overlayEnabled, onCheckedChange = onOverlayEnabledChange)
+                    Text(
+                        "总开关（默认开；关闭后桌面悬浮窗、桌宠全部停止且无法开启）",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+                if (overlayEnabled) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = panelRunning, onCheckedChange = onPanelToggle)
+                        Text(
+                            "桌面悬浮窗面板：${if (panelRunning) "运行中" else "未开启"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = petRunning, onCheckedChange = onPetToggle)
+                        Text(
+                            "桌宠：${if (petRunning) "运行中" else "未开启"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    Text(
+                        "悬浮窗面板与桌宠都需要系统悬浮窗权限（见上方权限卡）；没授权时打开开关会先跳系统授权页。开关状态按真实服务回查。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        "已关闭：桌面悬浮窗与桌宠既不会显示，也不能从其他页面开启；悬浮窗页只保留 AI 助手（MCP）与 Token 用量。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

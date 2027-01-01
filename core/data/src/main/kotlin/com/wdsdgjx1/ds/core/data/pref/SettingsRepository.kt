@@ -28,6 +28,10 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     val logEnabled: Flow<Boolean> = ds.data.map { it[K_LOG] ?: true }
     val iconOrderLocked: Flow<Boolean> = ds.data.map { it[K_LOCK] ?: false }
     val randomAlbumEnabled: Flow<Boolean> = ds.data.map { it[K_ALBUM] ?: false }
+    /** 自定义随机照片（每行一个 URI）；空串表示未自定义，开启随机时改从相册抽。 */
+    val randomPhotos: Flow<String> = ds.data.map { it[K_RANDOM_PHOTOS] ?: "" }
+    /** 悬浮窗功能总开关（默认开）；关闭后桌面悬浮窗与桌宠都不可用。 */
+    val overlayEnabled: Flow<Boolean> = ds.data.map { it[K_OVERLAY_ENABLED] ?: true }
     val recommendOrder: Flow<String> = ds.data.map { it[K_ORDER] ?: "" }
     val fabAction: Flow<String> = ds.data.map { it[K_FAB] ?: AppInfo.FAB_ACTION_TOOLS }
     val homeSubtitle: Flow<String> = ds.data.map { it[K_SUBTITLE] ?: AppInfo.DEFAULT_HOME_SUBTITLE }
@@ -50,6 +54,8 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
     suspend fun setLogEnabled(value: Boolean) = ds.edit { it[K_LOG] = value }
     suspend fun setIconOrderLocked(value: Boolean) = ds.edit { it[K_LOCK] = value }
     suspend fun setRandomAlbumEnabled(value: Boolean) = ds.edit { it[K_ALBUM] = value }
+    suspend fun setRandomPhotos(value: String) = ds.edit { it[K_RANDOM_PHOTOS] = value }
+    suspend fun setOverlayEnabled(value: Boolean) = ds.edit { it[K_OVERLAY_ENABLED] = value }
     suspend fun setRecommendOrder(value: String) = ds.edit { it[K_ORDER] = value }
     suspend fun setFabAction(value: String) = ds.edit { it[K_FAB] = value }
     suspend fun setHomeSubtitle(value: String) = ds.edit { it[K_SUBTITLE] = value }
@@ -72,6 +78,8 @@ class SettingsRepository(private val ds: DataStore<Preferences>) {
         private val K_LOG = booleanPreferencesKey(SettingsKeys.LOG_ENABLED)
         private val K_LOCK = booleanPreferencesKey(SettingsKeys.ICON_ORDER_LOCKED)
         private val K_ALBUM = booleanPreferencesKey(SettingsKeys.RANDOM_ALBUM_ENABLED)
+        private val K_RANDOM_PHOTOS = stringPreferencesKey(SettingsKeys.RANDOM_PHOTOS)
+        private val K_OVERLAY_ENABLED = booleanPreferencesKey(SettingsKeys.OVERLAY_ENABLED)
         private val K_ORDER = stringPreferencesKey(SettingsKeys.RECOMMEND_ORDER)
         private val K_FAB = stringPreferencesKey(SettingsKeys.FAB_ACTION)
         private val K_SUBTITLE = stringPreferencesKey(SettingsKeys.HOME_SUBTITLE)

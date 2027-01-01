@@ -1,6 +1,7 @@
 package com.wdsdgjx1.ds
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -103,12 +104,15 @@ import com.wdsdgjx1.ds.feature.home.CustomQuoteItem
 import com.wdsdgjx1.ds.feature.home.StartupViewModel
 import com.wdsdgjx1.ds.feature.music.MusicScreen
 import com.wdsdgjx1.ds.feature.overlay.OverlayScreen
+import com.wdsdgjx1.ds.feature.overlay.OverlayService
+import com.wdsdgjx1.ds.feature.overlay.PetService
 import com.wdsdgjx1.ds.feature.tools.CacheCleanerScreen
 import com.wdsdgjx1.ds.feature.tools.CountdownScreen
 import com.wdsdgjx1.ds.feature.tools.CalculatorScreen
 import com.wdsdgjx1.ds.feature.tools.DictionaryScreen
 import com.wdsdgjx1.ds.feature.tools.TranslateScreen
 import com.wdsdgjx1.ds.feature.tools.ToolsHubScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -189,6 +193,9 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
     val bgImage by app.settings.backgroundImage.collectAsStateWithLifecycle(initialValue = "")
     val miniCollapsed by app.settings.miniPlayerCollapsed.collectAsStateWithLifecycle(initialValue = false)
     val randomAlbum by app.settings.randomAlbumEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val randomPhotosText by app.settings.randomPhotos.collectAsStateWithLifecycle(initialValue = "")
+    val randomPhotos = remember(randomPhotosText) { AlbumBackground.parsePhotoUris(randomPhotosText) }
+    val overlayEnabled by app.settings.overlayEnabled.collectAsStateWithLifecycle(initialValue = true)
     val customPrimary by app.settings.customPrimary.collectAsStateWithLifecycle(initialValue = "")
     val customQuotes by app.quoteRepository.customQuotes.collectAsStateWithLifecycle(initialValue = emptyList())
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -214,14 +221,33 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // 随机相册图：开启且有图片权限时，每次回到前台从相册里重新抽一张作主页背景
-    LaunchedEffect(randomAlbum, imagesGranted, dateKey, resumeTick) {
-        albumUri = if (randomAlbum && imagesGranted) {
+    // 随机照片：开启时每次回到前台重抽一张（优先用自定义随机照片，其次相册；抽不到就回退）
+    LaunchedEffect(randomAlbum, imagesGranted, dateKey, resumeTick, randomPhotos) {
+        albumUri = if (randomAlbum) {
             runCatching {
-                AlbumBackground.pickRandom(context, seed = dateKey.hashCode() * 31 + resumeTick)
+                AlbumBackground.pickRandom(context, seed = dateKey.hashCode() * 31 + resumeTick, customUris = randomPhotos)
             }.getOrNull().orEmpty()
         } else {
             ""
+        }
+    }
+
+    // 悬浮窗功能总开关：关掉后立刻停掉正在跑的悬浮窗与桌宠；同时轮询真实服务状态给设置页显示
+    var panelRunning by remember { mutableStateOf(false) }
+    var petRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(overlayEnabled) {
+        if (!overlayEnabled) {
+            runCatching {
+                context.startService(Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_STOP))
+                context.stopService(Intent(context, OverlayService::class.java))
+                context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_STOP))
+                context.stopService(Intent(context, PetService::class.java))
+            }
+        }
+        while (true) {
+            panelRunning = overlayEnabled && serviceRunning(context, OverlayService::class.java)
+            petRunning = overlayEnabled && PetService.running
+            delay(1_500L)
         }
     }
 
@@ -332,14 +358,65 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         },
                         onOpenOverlaySettings = {
                             runCatching {
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
                             }
                         },
                         onOpenCacheCleaner = { navController.navigate(Route.TOOL_CACHE) { launchSingleTop = true } },
+                        overlayEnabled = overlayEnabled,
+                        onOverlayEnabledChange = { v -> scope.launch { app.settings.setOverlayEnabled(v) } },
+                        panelRunning = panelRunning,
+                        onPanelToggle = { want ->
+                            if (want) {
+                                if (!Settings.canDrawOverlays(context)) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()),
+                                        )
+                                    }
+                                } else {
+                                    runCatching {
+                                        context.startForegroundService(
+                                            Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_START),
+                                        )
+                                    }
+                                }
+                            } else {
+                                runCatching {
+                                    context.startService(Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_STOP))
+                                    context.stopService(Intent(context, OverlayService::class.java))
+                                }
+                            }
+                        },
+                        petRunning = petRunning,
+                        onPetToggle = { want ->
+                            if (want) {
+                                if (!Settings.canDrawOverlays(context)) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()),
+                                        )
+                                    }
+                                } else {
+                                    runCatching {
+                                        context.startForegroundService(
+                                            Intent(context, PetService::class.java).setAction(PetService.ACTION_START),
+                                        )
+                                    }
+                                }
+                            } else {
+                                runCatching {
+                                    context.startService(Intent(context, PetService::class.java).setAction(PetService.ACTION_STOP))
+                                    context.stopService(Intent(context, PetService::class.java))
+                                }
+                            }
+                        },
                     )
                 }
                 composable(Route.OVERLAY_PANEL) {
-                    OverlayScreen(onOpenAi = { navController.navigate(Route.AI_CHAT) { launchSingleTop = true } })
+                    OverlayScreen(
+                        overlayEnabled = overlayEnabled,
+                        onOpenAi = { navController.navigate(Route.AI_CHAT) { launchSingleTop = true } },
+                    )
                 }
                 composable(Route.CUSTOMIZATION) {
                     CustomizationScreen(
@@ -348,10 +425,14 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         backgroundColor = bgColor,
                         backgroundImage = bgImage,
                         randomAlbumEnabled = randomAlbum,
+                        randomPhotos = randomPhotos,
                         customPrimary = customPrimary,
                         customQuotes = customQuotes.map { CustomQuoteItem(id = it.id, text = it.content) },
                         onSelectPreset = { id -> scope.launch { app.settings.setThemePreset(id) } },
                         onRandomAlbumChange = { v -> scope.launch { app.settings.setRandomAlbumEnabled(v) } },
+                        onRandomPhotosChange = { list ->
+                            scope.launch { app.settings.setRandomPhotos(AlbumBackground.joinPhotoUris(list)) }
+                        },
                         onSubtitleChange = { v -> scope.launch { app.settings.setHomeSubtitle(v) } },
                         onBackgroundColorChange = { v -> scope.launch { app.settings.setBackgroundColor(v) } },
                         onBackgroundImageChange = { v -> scope.launch { app.settings.setBackgroundImage(v) } },
@@ -565,3 +646,9 @@ private fun notificationEnabled(context: Context): Boolean =
     runCatching { context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() }.getOrDefault(false)
 
 private fun imagesGranted(context: Context): Boolean = imagePermissionGranted(context)
+
+private fun serviceRunning(context: Context, cls: Class<*>): Boolean = runCatching {
+    val cm = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    @Suppress("DEPRECATION")
+    cm.getRunningServices(Int.MAX_VALUE).any { it.service.className == cls.name }
+}.getOrDefault(false)
