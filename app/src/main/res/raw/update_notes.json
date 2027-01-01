@@ -1,0 +1,5 @@
+{
+  "versionCode": 11,
+  "zh": "DS 工具箱 1.0.10：修复悬浮窗收起后「展开」文字与「DS」挤在一起看不见（收起态改用紧凑内边距/字号，「展开」加胶囊底色并与「DS」留白），收起后的胶囊也明显变小。",
+  "en": "DS Toolbox 1.0.10: fixed the collapsed floating window where the 展开 label was squeezed behind DS (collapsed state now uses compact padding/text size, 展开 gets its own chip background and spacing, and the collapsed pill is noticeably smaller)."
+}

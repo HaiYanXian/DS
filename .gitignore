@@ -1,0 +1,28 @@
+# Gradle / Android Studio
+.gradle/
+.idea/
+build/
+*/build/
+**/build/
+local.properties
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 签名与密钥（禁止入库）
+*.jks
+*.keystore
+keystore.properties
+
+# 日志与崩溃记录
+logs/
+*.log
+
+# 其它
+.DS_Store
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json

@@ -1,0 +1,48 @@
+name: CI
+
+# 只做验证：assembleDebug + lint + testDebugUnitTest
+# 严禁在本 workflow 中接收、解码、上传任何签名密钥；正式签名包只由用户本机生成。
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.0 build-tools;36.0.0'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # 使用仓库内 wrapper（Gradle 9.6.0），不依赖环境自带版本
+          gradle-version: wrapper
+
+      - name: Lint
+        run: ./gradlew lint --no-daemon
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Assemble debug
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
