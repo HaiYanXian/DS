@@ -128,13 +128,17 @@ fun Game2048Screen(dao: GameDao, onBack: () -> Unit) {
         }
     }
 
+    // 存档与最高分进统一的串行队列；只有刷新纪录时才写最高分
     fun persist(g: Game2048) {
-        val newBest = maxOf(best, g.score)
+        val prevBest = best
+        val newBest = maxOf(prevBest, g.score)
         best = newBest
-        scope.launch {
-            dao.upsertSave(GameSaveEntity(gameType = GAME_TYPE, board = g.exportState(), progress = g.score, savedAt = System.currentTimeMillis()))
-            if (newBest > 0) dao.upsertHighscore(GameHighscoreEntity(GAME_TYPE, newBest, System.currentTimeMillis()))
-        }
+        val now = System.currentTimeMillis()
+        GameSaveWriter.save(
+            dao = dao,
+            save = GameSaveEntity(gameType = GAME_TYPE, board = g.exportState(), progress = g.score, savedAt = now),
+            highscore = if (newBest > prevBest) GameHighscoreEntity(GAME_TYPE, newBest, now) else null,
+        )
     }
 
     fun clearAnim() {
@@ -171,7 +175,7 @@ fun Game2048Screen(dao: GameDao, onBack: () -> Unit) {
         if (g.score > prevBest) newRecord = prevBest > 0
         tick++
         persist(g)
-        if (g.isGameOver()) scope.launch { dao.clearSave(GAME_TYPE) }
+        if (g.isGameOver()) GameSaveWriter.clear(dao, GAME_TYPE)
     }
 
     fun undo() {
@@ -236,7 +240,7 @@ fun Game2048Screen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(GAME_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) savedInfo = game?.let { describe(it) }
@@ -360,10 +364,8 @@ fun Game2048Screen(dao: GameDao, onBack: () -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = {
-                    scope.launch {
-                        dao.clearSave(GAME_TYPE)
-                        dao.upsertHighscore(GameHighscoreEntity(GAME_TYPE, 0, System.currentTimeMillis()))
-                    }
+                    GameSaveWriter.clear(dao, GAME_TYPE)
+                    GameSaveWriter.save(dao, save = null, highscore = GameHighscoreEntity(GAME_TYPE, 0, System.currentTimeMillis()))
                     best = 0
                     newRecord = false
                     game = Game2048()

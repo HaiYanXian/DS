@@ -74,17 +74,20 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
         savedInfo = s?.board?.let { Aircraft.restore(it) }?.takeIf { it.status == Aircraft.Status.RUNNING }?.let { describe(it) }
     }
 
-    fun persist(g: Aircraft) {
-        val newBest = maxOf(best, g.score)
+    // force=false 时节流到 3s 一次（帧循环用）；退出/暂停/新局/结束用 force=true 立即写
+    fun persist(g: Aircraft, force: Boolean = false) {
+        val prevBest = best
+        val newBest = maxOf(prevBest, g.score)
         best = newBest
-        val state = g.exportState()
-        val score = g.score
         val finished = g.status == Aircraft.Status.GAME_OVER
-        scope.launch {
-            if (finished) dao.clearSave(AIR_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = AIR_TYPE, board = state, progress = score, savedAt = System.currentTimeMillis()))
-            if (newBest > 0) dao.upsertHighscore(GameHighscoreEntity(AIR_TYPE, newBest, System.currentTimeMillis()))
-        }
+        val now = System.currentTimeMillis()
+        GameSaveWriter.save(
+            dao = dao,
+            save = if (finished) null else GameSaveEntity(gameType = AIR_TYPE, board = g.exportState(), progress = g.score, savedAt = now),
+            highscore = if (newBest > prevBest) GameHighscoreEntity(AIR_TYPE, newBest, now) else null,
+            throttle = !force,
+        )
+        if (finished) GameSaveWriter.clear(dao, AIR_TYPE)
     }
 
     // 帧循环：只启动一次，每帧读取最新状态
@@ -152,7 +155,7 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
                 paused = false
                 rev.intValue++
                 started = true
-                persist(g)
+                persist(g, force = true)
             },
             onBack = onBack,
             slots = slotStore.slots,
@@ -169,7 +172,7 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(AIR_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) savedInfo = game?.let { describe(it) }
@@ -187,7 +190,7 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
         GameTopBar(
             title = "飞机大战",
             onBack = {
-                game?.let { if (it.status == Aircraft.Status.RUNNING) persist(it) }
+                game?.let { if (it.status == Aircraft.Status.RUNNING) persist(it, force = true) }
                 onBack()
             },
         )
@@ -326,10 +329,10 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
                         game = ng
                         paused = false
                         rev.intValue++
-                        persist(ng)
+                        persist(ng, force = true)
                     }) { Text("再来一局") }
                 },
-                dismissButton = { TextButton(onClick = { persist(g); backToGate() }) { Text("返回开始页") } },
+                dismissButton = { TextButton(onClick = { persist(g, force = true); backToGate() }) { Text("返回开始页") } },
             )
         }
 
@@ -338,13 +341,13 @@ fun AircraftScreen(dao: GameDao, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
-                onClick = { paused = !paused },
+                onClick = { paused = !paused; if (paused && g.status == Aircraft.Status.RUNNING) persist(g, force = true) },
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
                 enabled = g.status == Aircraft.Status.RUNNING,
             ) { Text(if (paused) "继续" else "暂停") }
             Button(
-                onClick = { if (g.status == Aircraft.Status.RUNNING) persist(g); backToGate() },
+                onClick = { if (g.status == Aircraft.Status.RUNNING) persist(g, force = true); backToGate() },
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
             ) { Text("新局/存档") }

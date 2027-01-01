@@ -106,8 +106,6 @@ object SudokuRules {
     fun hintIndex(givens: List<Int>, user: List<Int>, solution: List<Int>): Int? =
         (0 until 81).firstOrNull { givens.getOrElse(it) { 0 } == 0 && user.getOrElse(it) { 0 } != solution.getOrElse(it) { 0 } }
 
-    /** 将用户填数恢复为初始题目（重置）。 */
-    fun resetUser(givens: List<Int>): List<Int> = List(81) { if (givens.getOrElse(it) { 0 } != 0) 0 else 0 }
 }
 
 /** 数独存档编解码：v1|难度|题目|玩家填数|答案（每行 81 位数字）。 */

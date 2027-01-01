@@ -1,5 +1,6 @@
 package com.wdsdgjx1.ds.feature.home
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -71,6 +72,7 @@ import com.wdsdgjx1.ds.core.common.AppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import android.content.Context
 
 /** 卡片装饰色板（固定柔和色，不随主题预设变）。 */
 private val AccentPalette: List<Color> = listOf(
@@ -595,15 +597,23 @@ private fun rememberBackgroundBitmap(uriString: String): ImageBitmap? {
             null
         } else {
             withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
-                        BitmapFactory.decodeStream(input)?.asImageBitmap()
-                    }
-                }.getOrNull()
+                runCatching { decodeBackgroundBitmap(context, Uri.parse(uriString))?.asImageBitmap() }.getOrNull()
             }
         }
     }
     return bitmap
+}
+
+/** 按最长边 [maxSide] 下采样解码背景图，避免直接解全尺寸相册图导致 OOM。 */
+private fun decodeBackgroundBitmap(context: Context, uri: Uri, maxSide: Int = 1440): Bitmap? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
+    var sample = 1
+    val big = maxOf(bounds.outWidth, bounds.outHeight)
+    while (big > 0 && big / sample > maxSide) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    return runCatching { resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } }.getOrNull()
 }
 
 /** 供设置/自定义页复用的推荐入口计数（避免未使用导入）。 */

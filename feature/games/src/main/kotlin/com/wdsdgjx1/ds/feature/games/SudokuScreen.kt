@@ -68,12 +68,20 @@ fun SudokuScreen(dao: GameDao, onBack: () -> Unit) {
 
     fun persist() {
         if (givens.none { it != 0 }) return
-        val state = SudokuSave.encode(difficulty, givens, user.toList(), solution)
         val filled = currentCells().count { it != 0 }
-        val done = SudokuRules.isComplete(currentCells())
-        scope.launch {
-            if (done) dao.clearSave(SUDOKU_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = SUDOKU_TYPE, board = state, progress = filled, savedAt = System.currentTimeMillis()))
+        if (SudokuRules.isComplete(currentCells())) {
+            GameSaveWriter.clear(dao, SUDOKU_TYPE)
+        } else {
+            GameSaveWriter.save(
+                dao = dao,
+                save = GameSaveEntity(
+                    gameType = SUDOKU_TYPE,
+                    board = SudokuSave.encode(difficulty, givens, user.toList(), solution),
+                    progress = filled,
+                    savedAt = System.currentTimeMillis(),
+                ),
+                throttle = false,
+            )
         }
     }
 
@@ -153,7 +161,7 @@ fun SudokuScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(SUDOKU_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) {

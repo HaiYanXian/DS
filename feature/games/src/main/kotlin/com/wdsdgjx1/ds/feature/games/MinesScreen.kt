@@ -64,15 +64,17 @@ fun MinesScreen(dao: GameDao, onBack: () -> Unit) {
     fun describe(g: Minesweeper, elapsed: Int): String =
         "${g.width}×${g.height} · ${g.mineCount} 雷 · 已用时 ${elapsed}s"
 
-    fun persist(g: Minesweeper, elapsed: Int) {
+    // force=false 时节流到 3s 一次（计时循环用）；开局/操作/退出用 force=true
+    fun persist(g: Minesweeper, elapsed: Int, force: Boolean = false) {
         if (g.state != Minesweeper.State.PLAYING) {
-            scope.launch { dao.clearSave(MINES_TYPE) }
+            GameSaveWriter.clear(dao, MINES_TYPE)
             return
         }
-        val state = g.exportState()
-        scope.launch {
-            dao.upsertSave(GameSaveEntity(gameType = MINES_TYPE, board = state, progress = elapsed, savedAt = System.currentTimeMillis()))
-        }
+        GameSaveWriter.save(
+            dao = dao,
+            save = GameSaveEntity(gameType = MINES_TYPE, board = g.exportState(), progress = elapsed, savedAt = System.currentTimeMillis()),
+            throttle = !force,
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -112,7 +114,7 @@ fun MinesScreen(dao: GameDao, onBack: () -> Unit) {
                 elapsedSec = 0
                 started = true
                 tick++
-                persist(g, 0)
+                persist(g, 0, force = true)
             },
             onBack = onBack,
             slots = slotStore.slots,
@@ -128,7 +130,7 @@ fun MinesScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(MINES_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         savedElapsed = e.progress
@@ -218,12 +220,12 @@ fun MinesScreen(dao: GameDao, onBack: () -> Unit) {
                                             onClick = {
                                                 g.reveal(x, y)
                                                 refresh()
-                                                persist(g, elapsedSec)
+                                                persist(g, elapsedSec, force = true)
                                             },
                                             onLongClick = {
                                                 g.toggleFlag(x, y)
                                                 refresh()
-                                                persist(g, elapsedSec)
+                                                persist(g, elapsedSec, force = true)
                                             },
                                         ),
                                     contentAlignment = Alignment.Center,
@@ -242,7 +244,7 @@ fun MinesScreen(dao: GameDao, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = {
-                persist(g, elapsedSec)
+                persist(g, elapsedSec, force = true)
                 savedState = if (g.state == Minesweeper.State.PLAYING) g.exportState() else null
                 savedInfo = if (g.state == Minesweeper.State.PLAYING) describe(g, elapsedSec) else null
                 savedElapsed = elapsedSec

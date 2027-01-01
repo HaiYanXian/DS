@@ -97,26 +97,26 @@ class Xiangqi(private val random: Random = Random.Default) {
         for (depth in 1..maxDepth) {
             if (System.nanoTime() > deadline) break
             var depthBest = best
-            var depthScore = Int.MIN_VALUE
+            // 标准根节点 alpha-beta：维护 alpha，子节点窗口为 (-beta, -alpha) = (-WIN_SCORE, -alpha)
+            var alpha = -WIN_SCORE
             var aborted = false
             for (m in orderMoves(board, moves)) {
                 coroutineContext.ensureActive()
                 if (System.nanoTime() > deadline) { aborted = true; break }
                 val cap = board[m.toY * W + m.toX]
                 val nb = applyCopy(board, m)
-                val betaArg = if (depthScore == Int.MIN_VALUE) WIN_SCORE else -depthScore
                 val score = if (typeOf(cap) == KING) {
                     WIN_SCORE
                 } else {
-                    -negamax(nb, 3 - side, depth - 1, -WIN_SCORE, betaArg, deadline)
+                    -negamax(nb, 3 - side, depth - 1, -WIN_SCORE, -alpha, deadline)
                 }
-                if (score > depthScore) {
-                    depthScore = score
+                if (score > alpha) {
+                    alpha = score
                     depthBest = m
                 }
             }
             if (!aborted) best = depthBest else break
-            if (depthScore >= WIN_SCORE - 1000) break
+            if (alpha >= WIN_SCORE - 1000) break
         }
         best
     }
@@ -373,7 +373,11 @@ class Xiangqi(private val random: Random = Random.Default) {
             if (parts.size < 4 || parts[0] != "v1") return null
             val cells = parts[1].split(",").map { it.toInt() }.toIntArray()
             if (cells.size != W * H) return null
-            Xiangqi(random).also { it.loadState(cells, parts[2].toInt(), parts[3].toInt()) }
+            val side = parts[2].toInt()
+            val winnerValue = parts[3].toInt()
+            if (side != BLACK && side != RED) return null
+            if (winnerValue != 0 && winnerValue != BLACK && winnerValue != RED) return null
+            Xiangqi(random).also { it.loadState(cells, side, winnerValue) }
         }.getOrNull()
     }
 }

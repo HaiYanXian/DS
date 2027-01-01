@@ -36,6 +36,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import com.wdsdgjx1.ds.core.common.AppLog
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.runBlocking
 
 /** 供 app 层注入的依赖（Room DAO / Token 统计）。 */
 object OverlayDeps {
@@ -66,29 +69,36 @@ class OverlayService : Service() {
     private var expandedW = 0
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val persistQueue = Channel<OverlayPositionEntity>(Channel.CONFLATED)
+    @Volatile private var pendingPersist: OverlayPositionEntity? = null
 
     override fun onCreate() {
         super.onCreate()
+        // 先 startForeground 再校验权限：Android 8+ 上 startForegroundService 后 5 秒内不 startForeground 会抛 RemoteServiceException
+        showForegroundNotification()
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
         }
         windowManager = getSystemService(WindowManager::class.java)
-        showForegroundNotification()
         showPanel()
         connectMusicController()
         scope.launch {
             // 串行写库，只落最新一份，避免旧状态覆盖新状态
             launch {
                 for (entity in persistQueue) {
-                    withContext(Dispatchers.IO) { runCatching { OverlayDeps.overlayDao?.upsert(entity) } }
+                    withContext(Dispatchers.IO) {
+                        runCatching { OverlayDeps.overlayDao?.upsert(entity) }
+                            .onFailure { AppLog.e(TAG, "悬浮窗位置写入失败", it) }
+                    }
+                    if (pendingPersist === entity) pendingPersist = null
                 }
             }
             loadSavedState()
             loadTokenUsage()
             while (isActive) {
                 val c = controller
-                musicBtn?.text = if (c?.isPlaying == true) "♪ 暂停音乐" else "♪ 播放音乐"
+                val label = if (c?.isPlaying == true) "♪ 暂停音乐" else "♪ 播放音乐"
+                if (musicBtn?.text?.toString() != label) musicBtn?.text = label
                 delay(600)
             }
         }
@@ -383,6 +393,7 @@ class OverlayService : Service() {
             height = 0,
             collapsed = collapsed,
         )
+        pendingPersist = entity
         persistQueue.trySend(entity)
     }
 
@@ -453,6 +464,16 @@ class OverlayService : Service() {
         controller = null
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         scope.cancel()
+        // 消费者协程已被取消，用 NonCancellable 把最后一次拖拽/缩放的位置同步落库
+        val pending = pendingPersist
+        pendingPersist = null
+        if (pending != null) {
+            runCatching {
+                runBlocking {
+                    withContext(NonCancellable + Dispatchers.IO) { OverlayDeps.overlayDao?.upsert(pending) }
+                }
+            }
+        }
         super.onDestroy()
     }
 
@@ -463,6 +484,7 @@ class OverlayService : Service() {
         const val ACTION_STOP = "com.wdsdgjx1.ds.action.OVERLAY_STOP"
         const val CHANNEL_ID = "ds_overlay"
         const val NOTIF_ID = 1002
+        private const val TAG = "Overlay"
         private const val DEFAULT_WIDTH_DP = 200
         private const val MIN_WIDTH_DP = 140
         private const val MIN_HEIGHT_DP = 110

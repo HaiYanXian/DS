@@ -85,11 +85,14 @@ fun XiangqiScreen(dao: GameDao, onBack: () -> Unit) {
 
     fun persist(g: Xiangqi) {
         val prog = (if (vsAi) 1 else 0) * 10 + level
-        val state = g.exportState()
-        val finished = g.winner != 0
-        scope.launch {
-            if (finished) dao.clearSave(XIANGQI_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = XIANGQI_TYPE, board = state, progress = prog, savedAt = System.currentTimeMillis()))
+        if (g.winner != 0) {
+            GameSaveWriter.clear(dao, XIANGQI_TYPE)
+        } else {
+            GameSaveWriter.save(
+                dao = dao,
+                save = GameSaveEntity(gameType = XIANGQI_TYPE, board = g.exportState(), progress = prog, savedAt = System.currentTimeMillis()),
+                throttle = false,
+            )
         }
     }
 
@@ -154,7 +157,7 @@ fun XiangqiScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(XIANGQI_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         savedProgress = e.progress

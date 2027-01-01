@@ -13,6 +13,7 @@ class Tetris(
     initialScore: Int = 0,
     initialLines: Int = 0,
     initialPiece: PieceType? = null,
+    initialNext: PieceType? = null,
 ) {
     enum class PieceType(val index: Int) { I(1), O(2), T(3), S(4), Z(5), J(6), L(7) }
     enum class Status { RUNNING, GAME_OVER }
@@ -44,6 +45,8 @@ class Tetris(
 
     init {
         spawnNext()
+        // 读档时保留存档里的 next，否则「下一个」显示与实际抽取不一致
+        initialNext?.let { next = it }
     }
 
     private fun drawFromBag(): PieceType {
@@ -225,7 +228,13 @@ class Tetris(
             if (parts.size < 5 || parts[0] != "v1") return null
             val grid = parts[1].split(",").map { it.toInt() }.toIntArray()
             if (grid.size != COLS * ROWS) return null
-            Tetris(random, grid, parts[2].toInt(), parts[3].toInt())
+            Tetris(
+                random = random,
+                initialGrid = grid,
+                initialScore = parts[2].toInt(),
+                initialLines = parts[3].toInt(),
+                initialNext = PieceType.entries.firstOrNull { it.name == parts[4] },
+            )
         }.getOrNull()
     }
 }

@@ -42,7 +42,7 @@ fun EdxLoadingPage(
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFFF5F6FA))) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // 底层：EDXUI 调试日志
         val bgScroll = rememberScrollState()
         LaunchedEffect(lines.size) { bgScroll.scrollTo(bgScroll.maxValue) }
@@ -56,7 +56,7 @@ fun EdxLoadingPage(
             lines.forEach { line ->
                 Text(
                     text = line,
-                    color = Color.Black,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
@@ -64,7 +64,7 @@ fun EdxLoadingPage(
             }
         }
         // 浅色半透明覆盖层（覆盖在日志之上，不拦截居中层）
-        Box(modifier = Modifier.matchParentSize().background(Color.White.copy(alpha = 0.62f)))
+        Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.62f)))
         // 居中层：图标在上、进度条在下，不随日志滚动
         Column(
             modifier = Modifier.align(Alignment.Center).width(220.dp),

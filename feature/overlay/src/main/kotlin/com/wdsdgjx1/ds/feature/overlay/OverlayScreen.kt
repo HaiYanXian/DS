@@ -102,9 +102,14 @@ fun OverlayScreen() {
                                 runCatching {
                                     val intent = Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_START)
                                     context.startForegroundService(intent)
-                                }.onFailure { message = "启动悬浮窗失败：${it.message}" }
-                                running = true
-                                message = "已请求启动悬浮窗（拖拽可贴边并自动记忆位置）"
+                                }.onSuccess {
+                                    // 只在真的发起成功后置为运行中，失败时回查服务真实状态
+                                    running = true
+                                    message = "已请求启动悬浮窗（拖拽可贴边并自动记忆位置）"
+                                }.onFailure {
+                                    running = isServiceRunning(context, OverlayService::class.java)
+                                    message = "启动悬浮窗失败：${it.message}"
+                                }
                             },
                             enabled = !running,
                             modifier = Modifier.weight(1f),

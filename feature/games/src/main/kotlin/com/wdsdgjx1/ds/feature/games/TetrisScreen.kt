@@ -86,16 +86,18 @@ fun TetrisScreen(dao: GameDao, onBack: () -> Unit) {
     fun persist(g: Tetris, force: Boolean = false) {
         if (!force && g.score == lastSavedScore && g.status != Tetris.Status.GAME_OVER) return
         lastSavedScore = g.score
-        val newBest = maxOf(best, g.score)
+        val prevBest = best
+        val newBest = maxOf(prevBest, g.score)
         best = newBest
-        val state = g.exportState()
-        val score = g.score
         val over = g.status == Tetris.Status.GAME_OVER
-        scope.launch {
-            if (over) dao.clearSave(TETRIS_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = TETRIS_TYPE, board = state, progress = score, savedAt = System.currentTimeMillis()))
-            if (newBest > 0) dao.upsertHighscore(GameHighscoreEntity(TETRIS_TYPE, newBest, System.currentTimeMillis()))
-        }
+        val now = System.currentTimeMillis()
+        GameSaveWriter.save(
+            dao = dao,
+            save = if (over) null else GameSaveEntity(gameType = TETRIS_TYPE, board = g.exportState(), progress = g.score, savedAt = now),
+            highscore = if (newBest > prevBest) GameHighscoreEntity(TETRIS_TYPE, newBest, now) else null,
+            throttle = !force,
+        )
+        if (over) GameSaveWriter.clear(dao, TETRIS_TYPE)
     }
 
     fun startLines(d: Int): Int = when (d) { 0 -> 0; 2 -> 50; else -> 20 }
@@ -109,11 +111,14 @@ fun TetrisScreen(dao: GameDao, onBack: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
+            // 用进程级队列写入：onDispose 时 rememberCoroutineScope 已取消，scope.launch 不会执行
             game?.let { g ->
-                val state = g.exportState()
-                val score = g.score
-                scope.launch {
-                    dao.upsertSave(GameSaveEntity(gameType = TETRIS_TYPE, board = state, progress = score, savedAt = System.currentTimeMillis()))
+                if (g.status != Tetris.Status.GAME_OVER) {
+                    GameSaveWriter.save(
+                        dao = dao,
+                        save = GameSaveEntity(gameType = TETRIS_TYPE, board = g.exportState(), progress = g.score, savedAt = System.currentTimeMillis()),
+                        throttle = false,
+                    )
                 }
             }
         }
@@ -142,7 +147,7 @@ fun TetrisScreen(dao: GameDao, onBack: () -> Unit) {
                 val snapshot = g.exportState()
                 if (snapshot != lastSnapshot) {
                     lastSnapshot = snapshot
-                    persist(g, force = true)
+                    persist(g)
                 }
             }
         }
@@ -198,7 +203,7 @@ fun TetrisScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(TETRIS_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) savedInfo = game?.let { "分数 ${it.score} · 消行 ${it.lines} · 等级 ${it.level}" }
@@ -302,8 +307,8 @@ fun TetrisScreen(dao: GameDao, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ControlButton("▼ 软降", "软降落", Modifier.weight(1f), enabled = !paused) { g.softDrop(); frameState.intValue++ }
-            ControlButton("⤓ 硬降", "硬降落", Modifier.weight(1f), enabled = !paused) { g.hardDrop(); frameState.intValue++; persist(g, force = true) }
-            OutlinedButtonCompat("暂停/继续", if (paused) "继续" else "暂停") { paused = !paused }
+            ControlButton("⤓ 硬降", "硬降落", Modifier.weight(1f), enabled = !paused) { g.hardDrop(); frameState.intValue++; persist(g) }
+            OutlinedButtonCompat("暂停/继续", if (paused) "继续" else "暂停") { paused = !paused; if (paused) game?.let { persist(it, force = true) } }
             Button(onClick = { if (game != null) persist(game!!, force = true); backToGate() }, modifier = Modifier.height(48.dp), shape = RoundedCornerShape(12.dp)) { Text("新局/存档") }
         }
     }

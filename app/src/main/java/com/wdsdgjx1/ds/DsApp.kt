@@ -6,6 +6,7 @@ import com.wdsdgjx1.ds.core.data.pref.SettingsRepository
 import com.wdsdgjx1.ds.core.data.repo.CountdownRepository
 import com.wdsdgjx1.ds.core.data.repo.QuoteRepository
 import com.wdsdgjx1.ds.feature.overlay.OverlayDeps
+import com.wdsdgjx1.ds.core.common.AppLog
 
 class DsApp : Application() {
     lateinit var settings: SettingsRepository
@@ -19,6 +20,7 @@ class DsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLog.file = java.io.File(filesDir, "logs/ds.log")
         settings = SettingsRepository.create(this)
         database = DsDatabase.create(this)
         quoteRepository = QuoteRepository(database.quoteCacheDao(), database.quoteCustomDao()) { System.currentTimeMillis() }

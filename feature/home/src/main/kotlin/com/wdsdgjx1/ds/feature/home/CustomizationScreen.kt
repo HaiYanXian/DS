@@ -83,10 +83,7 @@ fun CustomizationScreen(
         message = if (granted) "已授予图片权限，随机相册图已开启" else "未授予图片权限，随机相册图保持关闭（不影响 Photo Picker 选背景图）"
     }
 
-    fun hasImagePermission(): Boolean {
-        val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-        return context.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
-    }
+    fun hasImagePermission(): Boolean = imagePermissionGranted(context)
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),

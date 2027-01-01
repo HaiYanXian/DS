@@ -1,5 +1,7 @@
 # DS 工具箱 · 规格与 P0 骨架（本轮：规格 + 仓库初始化文件，不含业务代码）
 
+> 说明：本文件是从 P0 开始的**历史设计/迭代日志**（已归档到 1.0.11）。最新的功能与实际状态以仓库 `README.md` 为准。
+
 - 包名：`com.wdsdgjx1.ds`
 - 初始版本：`versionName = "1.0.0"` / `versionCode = 1`（独立新工程，不沿用 helloandroid 的 versionCode 2）
 - 协议：GPL-3.0；仓库：`https://github.com/HaiYanXian/DS`（Public）
@@ -767,3 +769,29 @@ repo-init/
 - **APK**：`/sdcard/Download/ds-toolbox-1.0.10-debug.apk`（19,489,021 字节，MD5 `680c6d07bbf0564d2720fd60394fbf69`）；回退包 `ds-toolbox-1.0.9-debug.apk` 保留。
 - **待真机肉眼确认**：收起胶囊的实际手感与配色观感（本轮自动化截图两次都因合成器报错取不到图，只用窗格 bounds 与无障碍节点核对尺寸与文字位置）；横屏/超大字号下的胶囊宽度。
 
+---
+
+## 22. 增量迭代记录（versionCode 12 / 1.0.11）
+
+- **需求**：用户粘贴了一份对 `main@c394b3f`（1.0.10）的完整代码审阅（38 条，P0 10 条 / P1 18 条 / P2 10 条），要求「优化完整、完成软件」。
+- **实际修改（按审阅编号）**：
+  - **P0-1/2/3 存档写入**：新增 `feature/games/.../GamePersistence.kt` 的 `GameSaveWriter`：进程级 `SupervisorJob + Dispatchers.IO` 上的单协程 FIFO 队列（`Channel(UNLIMITED)`），`save()/clear()` 统一入口；`TetrisScreen` 的 `onDispose` 不再用已被取消的 `rememberCoroutineScope`；`Game2048` 的 `clearSave` 与 `persist` 同队列保序；帧循环存档节流到 3s（`throttle = !force`），退出/暂停/新局/结束用 `force = true`；最高分只在刷新纪录时写。9 个游戏屏幕的 `persist` 全部改走该队列。
+  - **P0-4**：`Tetris` 构造函数新增 `initialNext`，`restore()` 解析 `parts[4]`，读档后「下一个」与存档一致。
+  - **P0-5**：删除 `SudokuRules.resetUser`（恒返回全 0 的死代码）。
+  - **P0-6**：`Xiangqi.aiMove` 根节点改为标准 alpha-beta（维护 `alpha`，子窗口 `(-WIN_SCORE, -alpha)`）。
+  - **P0-7**：`Minesweeper.restore` 校验 `mc in 1..(w*h-1)`、已布雷时雷数一致、`revealedCount` 范围；`Gomoku.restore` 校验 `current ∈ 1..2`、`winner ∈ 0..2` 与格子取值；`Xiangqi.restore` 校验 `turn ∈ {RED, BLACK}`、`winner ∈ {0, RED, BLACK}`。
+  - **P0-8**：`OverlayScreen` 启动悬浮窗只在 `onSuccess` 时置 `running = true`，失败回查真实服务状态。
+  - **P0-9**：`CountdownScreen` 首次申请通知权限时先存 `pendingNotice`，在授权回调 `granted == true` 分支补发确认通知；`today` 不再 `remember`。
+  - **P0-10**：`MusicScreen` 的 `onDispose` 改用 `MediaController.releaseFuture(future)`。
+  - **P1**：`GomokuScreen` AI 协程改用 `aiJob` 并在新局/回开始页/读档时 `cancel()`；`MainActivity` 的「每日一言」`dateKey` 在 `ON_RESUME` 重算并 `runCatching` 兑底；`HomeScreen.rememberBackgroundBitmap` 改为按最长边 1440 下采样解码；`DsTheme` 补齐 `onPrimary/primaryContainer/onPrimaryContainer/secondaryContainer/onSecondaryContainer/onBackground/onSurface/surfaceVariant/onSurfaceVariant/outline/outlineVariant/error/onError` 等 16 项派生色；`EdxLoadingPage` 改为 `MaterialTheme.colorScheme`；`MiniMusicBar` 文案改为中性「点击进入音乐页」；`imagePermissionGranted()` 统一（含 Android 14 `READ_MEDIA_VISUAL_USER_SELECTED`）并在 `CustomizationScreen` 与 `MainActivity` 共用；`OverlayService` 先 `startForeground` 再校验权限、`onDestroy` 用 `NonCancellable` 同步落库最后一次位置、音乐按钮文字变化时才 `setText`；底部 tab 导航改为 `popUpTo(Route.HOME){saveState=true} + restoreState`；`CacheCleaner.formatBytes` 用 `Locale.US`，`CacheCleanerScreen` 返回键改 `tactileClick`；`GameSlots.slotEntity` 改用 `@Query archiveById(id)`，时间格式换 `java.time`；Hub 列表提为顶层常量。
+  - **P2**：`libs.versions.toml` 删除 23 个未使用库/插件（hilt/tink/okhttp/symja/coil/work/turbine/mockk/robolectric/media3-ui/room-testing/ui-tooling/ui-test/coroutines-test/serialization 等）并删除对应模块声明；`gradle.properties` 加 `parallel/caching/configuration-cache`；`.github/workflows/release.yml` 重命名为 `ci.yml` 并加 `permissions: contents: read`、`concurrency`、报告上传；manifest 去掉从未使用的 `INTERNET`，`MainActivity` 改 `exported="false"`；`app/build.gradle.kts` 版本号改为读 `AppInfo`、`require` 校验 `update_notes.json` 一致、支持 `keystore.properties` 的 release `signingConfig`；`Logger` 落地为 `AppLog`（写 `files/logs/ds.log`，512KB 轮转，写前脱敏，受设置开关控制），开关文案不再虚设；删除 `AppDispatchers.kt`、`SettingsRepository` 中 5 个零引用键（`crashPending/languageMode/fontSizeScale/gridColumns/resetToDefaults`）；README / PRIVACY 按实际实现重写（去揉 INTERNET、去揉 Hitokoto/xiuyang 来源说法）。
+  - **新增回归测试**：`ReviewFixesTest` 8 例（Tetris next 往返与未知 next 容忍、扫雷非法雷数/雷数不一致、五子棋与象棋非法 turn/winner、象棋 AI 着法合法与能走完）。
+- **未改动（保留为已知限制）**：帧循环空转 / 每帧整屏重组（P1-11，改动大且需逐帧验证，本轮未动）；`music_state` / `token_usage` 两张表仍为空表（P1-16，删表需新迁移，保留 schema v3）；`HomeScreen` 长按拖拽与 `combinedClickable` 手势（P2-33，未改）；`GameSaveEntity` 主键改为 `gameType`（P2-31，需迁移，未改）；倒数日定时提醒调度、在线 AI/Token 统计、占位工具仍同 1.0.10。
+- **版本与文档**：`AppInfo` 12 / 1.0.11（`app/build.gradle.kts` 与 `update_notes.json` 均从它同步）；README 功能/权限/构建段重写，PRIVACY 权限表删去 INTERNET / ACCESS_NETWORK_STATE 并标注第三方接口当前未使用。
+- **验证**：`./gradlew assembleDebug testDebugUnitTest` → BUILD SUCCESSFUL；单测 **66/66**、0 失败（新增 8 例）；`./gradlew :app:lintDebug` → BUILD SUCCESSFUL，**6 warning / 0 error**（UnusedAttribute×1、NewerVersionAvailable×2、DataExtractionRules×1、ObsoleteSdkInt×1、UseKtx×1）；`aapt2 dump badging` → `versionCode='12' versionName='1.0.11'`。
+- **真机验证**（`install_app` 覆盖安装，数据保留）：
+  - 首屏公告显示「更新公告（versionCode 12）」+ 1.0.11 说明；EDX 加载页 → 主页正常，主页显示 `v1.0.11`、「每日一言」正常（欲穷千里目，更上一层楼）、迷你音乐条文案已是新文案；
+  - 2048 开始门读到升级前存档「当前 4428 分 · 最大方块 512 · 4×4 棋盘」→ 「继续上次存档」→ 点「←」得分 4428→4440、出现「新纪录」徒标与 +12 飘字、棋盘合并为 8 → 返回主页 → 再次进入 2048，开始门显示「当前 4440 分 · 最大方块 512」→ 证明新 `GameSaveWriter` 的落库生效；
+  - 设置页正常渲染（权限状态、深色模式等）；`MainActivity` 改 `exported=false` 后仍能从前桌面图标正常启动。
+- **APK**：`/sdcard/Download/ds-toolbox-1.0.11-debug.apk`（18,724,259 字节，MD5 `833893079091f99a208e8c6d23c1409b`）；回退包 `ds-toolbox-1.0.10-debug.apk` 保留。
+- **未验证 / 待真机确认**：本地日志文件是否真的写出（proot 里访问不到 app 私有目录，且本轮无失败事件不会写日志）；深色/浅色主题补齐后的实际配色观感；悬浮窗新一轮行为（先入前台再校验权限、退出前落库、音乐按钮去抖）与各游戏暂停/退出存档的逐项实测（本轮以代码审阅 + 单测 + 2048 全链路真机验证为主）；CI 云端构建结果需在 GitHub Actions 查看。

@@ -38,6 +38,7 @@ import com.wdsdgjx1.ds.core.data.db.GameSaveEntity
 import com.wdsdgjx1.ds.core.designsystem.tactileClick
 import com.wdsdgjx1.ds.feature.games.domain.Gomoku
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,6 +57,7 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
     var started by remember { mutableStateOf(false) }
     var savedState by remember { mutableStateOf<String?>(null) }
     var savedInfo by remember { mutableStateOf<String?>(null) }
+    var aiJob by remember { mutableStateOf<Job?>(null) }
 
     fun levelName(l: Int): String = when (l) { 1 -> "简单"; 2 -> "中等"; 3 -> "困难"; else -> "中等" }
     fun describe(g: Gomoku): String =
@@ -63,11 +65,14 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
 
     fun persist(g: Gomoku) {
         val prog = (if (vsAi) 1 else 0) * 10 + level
-        val state = g.exportState()
-        val finished = g.winner != 0
-        scope.launch {
-            if (finished) dao.clearSave(GOMOKU_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = GOMOKU_TYPE, board = state, progress = prog, savedAt = System.currentTimeMillis()))
+        if (g.winner != 0) {
+            GameSaveWriter.clear(dao, GOMOKU_TYPE)
+        } else {
+            GameSaveWriter.save(
+                dao = dao,
+                save = GameSaveEntity(gameType = GOMOKU_TYPE, board = g.exportState(), progress = prog, savedAt = System.currentTimeMillis()),
+                throttle = false,
+            )
         }
     }
 
@@ -85,6 +90,9 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
     }
 
     fun backToGate() {
+        aiJob?.cancel()
+        aiJob = null
+        aiThinking = false
         val g = game
         started = false
         savedState = g?.takeIf { it.winner == 0 }?.exportState()
@@ -96,6 +104,8 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
         vsAi = progress / 10 == 1
         level = (progress % 10).takeIf { it in 1..3 } ?: level
         option = if (!vsAi) 3 else level - 1
+        aiJob?.cancel()
+        aiJob = null
         game = g
         aiThinking = false
         tick++
@@ -122,6 +132,8 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
                 vsAi = option != 3
                 level = if (option == 3) 2 else option + 1
                 val g = Gomoku(15)
+                aiJob?.cancel()
+                aiJob = null
                 game = g
                 aiThinking = false
                 tick++
@@ -143,7 +155,7 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(GOMOKU_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board, e.progress)) savedInfo = game?.let { describe(it) }
@@ -167,7 +179,8 @@ fun GomokuScreen(dao: GameDao, onBack: () -> Unit) {
         persist(g)
         if (vsAi && g.winner == 0) {
             aiThinking = true
-            scope.launch {
+            aiJob?.cancel()
+            aiJob = scope.launch {
                 val mv = withContext(Dispatchers.Default) {
                     withTimeoutOrNull(1200) { g.aiMove(level) }
                 }

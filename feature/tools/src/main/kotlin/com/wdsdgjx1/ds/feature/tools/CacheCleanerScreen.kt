@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import com.wdsdgjx1.ds.core.designsystem.tactileClick
+import androidx.compose.ui.semantics.Role
 
 /** 应用缓存数据清理：异步统计大小，按勾选清理，不碰用户数据/游戏存档。 */
 @Composable
@@ -72,7 +74,7 @@ fun CacheCleanerScreen(onBack: () -> Unit) {
                     .semantics { contentDescription = "返回" }
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    .clickable(onClick = onBack),
+                    .tactileClick(role = Role.Button, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) { Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             Text("应用缓存数据清理", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))

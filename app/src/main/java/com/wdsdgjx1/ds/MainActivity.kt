@@ -74,6 +74,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.rememberNavController
 import com.wdsdgjx1.ds.core.common.AppInfo
+import com.wdsdgjx1.ds.core.common.AppLog
 import com.wdsdgjx1.ds.core.designsystem.tactileClick
 import com.wdsdgjx1.ds.core.common.Route
 import com.wdsdgjx1.ds.core.common.StartupStage
@@ -92,6 +93,7 @@ import com.wdsdgjx1.ds.feature.games.XiangqiScreen
 import com.wdsdgjx1.ds.feature.home.CONTACT_EMAIL
 import com.wdsdgjx1.ds.feature.home.CustomizationScreen
 import com.wdsdgjx1.ds.feature.home.HomeScreen
+import com.wdsdgjx1.ds.feature.home.imagePermissionGranted
 import com.wdsdgjx1.ds.feature.home.SettingsScreen
 import com.wdsdgjx1.ds.feature.home.StartupContent
 import com.wdsdgjx1.ds.feature.home.StartupViewModel
@@ -111,6 +113,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val presetId by app.settings.themePreset.collectAsStateWithLifecycle(initialValue = "default")
             val darkMode by app.settings.darkMode.collectAsStateWithLifecycle(initialValue = 0)
+            val logEnabled by app.settings.logEnabled.collectAsStateWithLifecycle(initialValue = true)
+            LaunchedEffect(logEnabled) { AppLog.enabled = logEnabled }
             val darkTheme = when (darkMode) {
                 1 -> true
                 2 -> false
@@ -182,10 +186,13 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
     var notifGranted by remember { mutableStateOf(notificationEnabled(context)) }
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var imagesGranted by remember { mutableStateOf(imagesGranted(context)) }
+    var dateKey by remember { mutableStateOf(LocalDate.now().toString()) }
     fun refreshPermissions() {
         notifGranted = notificationEnabled(context)
         overlayGranted = Settings.canDrawOverlays(context)
         imagesGranted = imagesGranted(context)
+        // 跨零点后回到前台要换新的一天，否则「每日一言」仍是昨天的缓存
+        dateKey = LocalDate.now().toString()
     }
     val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refreshPermissions() }
     DisposableEffect(lifecycleOwner) {
@@ -195,9 +202,13 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val dateKey = remember { LocalDate.now().toString() }
     var quoteText by remember { mutableStateOf("加载中…") }
-    LaunchedEffect(Unit) { quoteText = app.quoteRepository.todayQuote(dateKey) }
+    LaunchedEffect(dateKey) {
+        quoteText = runCatching { app.quoteRepository.todayQuote(dateKey) }.getOrElse {
+            AppLog.e("Home", "每日一言加载失败", it)
+            "今日一言加载失败，点一下换一句"
+        }
+    }
 
     var showFabDialog by remember { mutableStateOf(false) }
     val navRoutes = listOf(Route.HOME, Route.OVERLAY_PANEL, Route.SETTINGS)
@@ -218,13 +229,11 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         onSelect = { index ->
                             val target = navRoutes[index]
                             if (currentRoute != target) {
-                                if (target == Route.HOME) {
-                                    navController.navigate(Route.HOME) {
-                                        popUpTo(Route.HOME) { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                } else {
-                                    navController.navigate(target) { launchSingleTop = true }
+                                // tab 间切换统一回退到首页并保存/恢复各 tab 状态，避免返回栈无限增长
+                                navController.navigate(target) {
+                                    popUpTo(Route.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
                             }
                         },
@@ -264,7 +273,7 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                     HomeScreen(
                         subtitle = subtitle,
                         quoteText = quoteText,
-                        onNextQuote = { scope.launch { quoteText = app.quoteRepository.nextQuote(dateKey) } },
+                        onNextQuote = { scope.launch { quoteText = runCatching { app.quoteRepository.nextQuote(dateKey) }.getOrElse { quoteText } } },
                         notesVersion = notes.versionCode,
                         notesText = notes.zh,
                         recommendOrder = recommendOrder,
@@ -475,7 +484,7 @@ private fun MiniMusicBar(collapsed: Boolean, onToggleCollapse: () -> Unit, onOpe
                 Column(modifier = Modifier.weight(1f).clickable(onClick = onOpenMusic)) {
                     Text("迷你音乐播放条", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "未播放 · 点击进入音乐页（本地音频 / 通知栏控制）",
+                        "点击进入音乐页（本地音频 / 通知栏控制）",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -518,8 +527,4 @@ private fun openSuggestionMail(context: Context) {
 private fun notificationEnabled(context: Context): Boolean =
     runCatching { context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() }.getOrDefault(false)
 
-private fun imagesGranted(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT >= 34 && context.checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED) return true
-    val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-    return context.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
-}
+private fun imagesGranted(context: Context): Boolean = imagePermissionGranted(context)

@@ -122,8 +122,13 @@ class Minesweeper(
             val revealed = p[6].split(",").map { it == "1" }
             val flagged = p[7].split(",").map { it == "1" }
             if (w <= 0 || h <= 0 || mines.size != w * h || revealed.size != w * h || flagged.size != w * h) return null
+            // 雷数必须合法，否则首次翻开时 placeMines 的 require 会抛异常
+            if (mc !in 1..(w * h - 1)) return null
+            if (p[4] == "1" && mines.count { it } != mc) return null
+            val revealedTotal = p[9].toInt()
+            if (revealedTotal !in 0..(w * h)) return null
             Minesweeper(w, h, mc, random).apply {
-                loadState(mines, revealed, flagged, p[4] == "1", State.valueOf(p[8]), p[9].toInt())
+                loadState(mines, revealed, flagged, p[4] == "1", State.valueOf(p[8]), revealedTotal)
             }
         }.getOrNull()
     }

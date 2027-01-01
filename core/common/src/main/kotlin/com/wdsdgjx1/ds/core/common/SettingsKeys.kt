@@ -5,13 +5,9 @@ object SettingsKeys {
     const val DISCLAIMER_ACCEPTED = "disclaimer_accepted"
     const val GATE_PASSED = "gate_passed"
     const val UPDATE_NOTES_SEEN_VERSION = "update_notes_seen_version"
-    const val CRASH_PENDING = "crash_pending"
     const val THEME_PRESET = "theme_preset"
     const val DARK_MODE = "dark_mode"
-    const val LANGUAGE_MODE = "language_mode"
-    const val FONT_SCALE = "font_scale"
     const val LOG_ENABLED = "log_enabled"
-    const val GRID_COLUMNS = "grid_columns"
     const val ICON_ORDER_LOCKED = "icon_order_locked"
     const val RANDOM_ALBUM_ENABLED = "random_album_enabled"
     const val RECOMMEND_ORDER = "recommend_order"
@@ -22,8 +18,8 @@ object SettingsKeys {
     const val MINI_PLAYER_COLLAPSED = "mini_player_collapsed"
 
     val ALL: List<String> = listOf(
-        DISCLAIMER_ACCEPTED, GATE_PASSED, UPDATE_NOTES_SEEN_VERSION, CRASH_PENDING,
-        THEME_PRESET, DARK_MODE, LANGUAGE_MODE, FONT_SCALE, LOG_ENABLED, GRID_COLUMNS,
+        DISCLAIMER_ACCEPTED, GATE_PASSED, UPDATE_NOTES_SEEN_VERSION,
+        THEME_PRESET, DARK_MODE, LOG_ENABLED,
         ICON_ORDER_LOCKED, RANDOM_ALBUM_ENABLED, RECOMMEND_ORDER, FAB_ACTION, HOME_SUBTITLE,
         BACKGROUND_COLOR, BACKGROUND_IMAGE, MINI_PLAYER_COLLAPSED,
     )

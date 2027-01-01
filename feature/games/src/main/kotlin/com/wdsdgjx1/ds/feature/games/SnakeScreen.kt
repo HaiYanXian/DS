@@ -88,17 +88,20 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
         savedInfo = s?.board?.let { Snake.restore(it) }?.takeIf { it.status == Snake.Status.RUNNING }?.let { describe(it) }
     }
 
-    fun persist(g: Snake) {
-        val newBest = maxOf(best, g.score)
+    // force=false 时节流到 3s 一次（帧循环用）；退出/暂停/新局/结束用 force=true 立即写
+    fun persist(g: Snake, force: Boolean = false) {
+        val prevBest = best
+        val newBest = maxOf(prevBest, g.score)
         best = newBest
-        val state = g.exportState()
-        val score = g.score
         val finished = g.status != Snake.Status.RUNNING
-        scope.launch {
-            if (finished) dao.clearSave(SNAKE_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = SNAKE_TYPE, board = state, progress = score, savedAt = System.currentTimeMillis()))
-            if (newBest > 0) dao.upsertHighscore(GameHighscoreEntity(SNAKE_TYPE, newBest, System.currentTimeMillis()))
-        }
+        val now = System.currentTimeMillis()
+        GameSaveWriter.save(
+            dao = dao,
+            save = if (finished) null else GameSaveEntity(gameType = SNAKE_TYPE, board = g.exportState(), progress = g.score, savedAt = now),
+            highscore = if (newBest > prevBest) GameHighscoreEntity(SNAKE_TYPE, newBest, now) else null,
+            throttle = !force,
+        )
+        if (finished) GameSaveWriter.clear(dao, SNAKE_TYPE)
     }
 
     // 帧循环：只启动一次，每帧读取最新状态，避免 key 变化反复重启
@@ -170,7 +173,7 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
                 moving = false
                 rev.intValue++
                 started = true
-                persist(g)
+                persist(g, force = true)
             },
             onBack = onBack,
             slots = slotStore.slots,
@@ -187,7 +190,7 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(SNAKE_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) savedInfo = game?.let { describe(it) }
@@ -205,7 +208,7 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
         GameTopBar(
             title = "贪吃蛇",
             onBack = {
-                game?.let { if (it.status == Snake.Status.RUNNING) persist(it) }
+                game?.let { if (it.status == Snake.Status.RUNNING) persist(it, force = true) }
                 onBack()
             },
         )
@@ -330,10 +333,10 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
                         paused = false
                         moving = false
                         rev.intValue++
-                        persist(ng)
+                        persist(ng, force = true)
                     }) { Text("再来一局") }
                 },
-                dismissButton = { TextButton(onClick = { persist(g); backToGate() }) { Text("返回开始页") } },
+                dismissButton = { TextButton(onClick = { persist(g, force = true); backToGate() }) { Text("返回开始页") } },
             )
         }
 
@@ -351,13 +354,13 @@ fun SnakeScreen(dao: GameDao, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
-                onClick = { paused = !paused },
+                onClick = { paused = !paused; if (paused && g.status == Snake.Status.RUNNING) persist(g, force = true) },
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
                 enabled = g.status == Snake.Status.RUNNING,
             ) { Text(if (paused) "继续" else "暂停") }
             Button(
-                onClick = { if (g.status == Snake.Status.RUNNING) persist(g); backToGate() },
+                onClick = { if (g.status == Snake.Status.RUNNING) persist(g, force = true); backToGate() },
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
             ) { Text("新局/存档") }

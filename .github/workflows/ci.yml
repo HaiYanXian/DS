@@ -1,12 +1,19 @@
 name: CI
 
-# 只做验证：assembleDebug + lint + testDebugUnitTest
+# 只做验证：lint + testDebugUnitTest + assembleDebug
 # 严禁在本 workflow 中接收、解码、上传任何签名密钥；正式签名包只由用户本机生成。
 on:
   push:
     branches: [ main, dev ]
   pull_request:
     branches: [ main, dev ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -46,3 +53,15 @@ jobs:
           name: ds-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds-reports
+          path: |
+            app/build/reports/
+            */build/reports/
+            app/build/test-results/
+            */build/test-results/
+          if-no-files-found: ignore

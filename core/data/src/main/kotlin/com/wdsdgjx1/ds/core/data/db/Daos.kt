@@ -65,6 +65,9 @@ interface GameDao {
     @Query("SELECT * FROM game_archive WHERE gameType = :gameType ORDER BY savedAt DESC")
     suspend fun archives(gameType: String): List<GameArchiveEntity>
 
+    @Query("SELECT * FROM game_archive WHERE id = :id LIMIT 1")
+    suspend fun archiveById(id: Long): GameArchiveEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertArchive(entity: GameArchiveEntity): Long
 

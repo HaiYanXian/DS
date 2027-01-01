@@ -52,10 +52,18 @@ fun CountdownScreen(repo: CountdownRepository, onBack: () -> Unit) {
     var remind by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
+    // 首次授权前先申请权限，授权回调里再补发确认通知
+    var pendingNotice by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        info = if (granted) "通知权限已授予（提醒标记已保存）" else "未授予通知权限：提醒标记仍会保存，但不会弹通知"
+        if (granted) {
+            info = "通知权限已授予（提醒标记已保存）"
+            pendingNotice?.let { (t, d) -> postCreatedNotice(context, t, d) }
+        } else {
+            info = "未授予通知权限：提醒标记仍会保存，但不会弹通知"
+        }
+        pendingNotice = null
     }
 
     Column(
@@ -80,8 +88,12 @@ fun CountdownScreen(repo: CountdownRepository, onBack: () -> Unit) {
             if (remind) {
                 val perm = Manifest.permission.POST_NOTIFICATIONS
                 val granted = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
-                if (Build.VERSION.SDK_INT >= 33 && !granted) notifLauncher.launch(perm)
-                if (granted) postCreatedNotice(context, t, parsed.toString())
+                if (Build.VERSION.SDK_INT >= 33 && !granted) {
+                    pendingNotice = t to parsed.toString()
+                    notifLauncher.launch(perm)
+                } else if (granted) {
+                    postCreatedNotice(context, t, parsed.toString())
+                }
             }
             scope.launch {
                 repo.add(t, epochMillis, remindEnabled = remind)

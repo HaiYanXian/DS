@@ -103,7 +103,8 @@ fun MusicScreen(onBack: () -> Unit = {}) {
             { it.run() },
         )
         onDispose {
-            runCatching { future.get()?.release() }
+            // 不等 future 完成，避免未连上时 get() 阻塞主线程
+            runCatching { MediaController.releaseFuture(future) }
         }
     }
 

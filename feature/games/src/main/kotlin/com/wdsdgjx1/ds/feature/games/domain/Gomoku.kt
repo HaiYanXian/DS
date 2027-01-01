@@ -129,7 +129,12 @@ class Gomoku(val size: Int = 15, private val random: Random = Random.Default) {
             val size = p[1].toInt()
             val board = p[2].split(",").map { it.toInt() }
             if (size < 5 || board.size != size * size) return null
-            Gomoku(size, random).apply { loadState(board, p[3].toInt(), p[4].toInt()) }
+            if (board.any { it !in 0..2 }) return null
+            val current = p[3].toInt()
+            val winnerValue = p[4].toInt()
+            if (current != 1 && current != 2) return null
+            if (winnerValue !in 0..2) return null
+            Gomoku(size, random).apply { loadState(board, current, winnerValue) }
         }.getOrNull()
     }
 }

@@ -4,7 +4,7 @@
 协议：**GPL-3.0** ｜ 开源地址：https://github.com/HaiYanXian/DS
 
 > 说明：本项目为独立新工程（包名 `com.wdsdgjx1.ds`），初始版本 `1.0.0`（versionCode 1）。
-> 当前版本：**1.0.10 / versionCode 11**（`./gradlew assembleDebug testDebugUnitTest` 与 `:app:lintDebug` 均通过，真机覆盖安装验证；完整迭代记录见 [`docs/SPEC.md`](docs/SPEC.md)）。
+> 当前版本：**1.0.11 / versionCode 12**（`./gradlew assembleDebug testDebugUnitTest` 与 `:app:lintDebug` 均通过，真机覆盖安装验证；完整迭代记录见 [`docs/SPEC.md`](docs/SPEC.md)）。
 
 ## 截图（截图待补）
 
@@ -31,13 +31,15 @@
 - **音乐**：Media3 本地播放 + MediaSessionService + 通知栏控制，应用专属目录与 SAF 选文件，歌词读取同名 `.lrc`。
 - **悬浮窗**：用户主动开启的桌面悬浮面板，可拖拽、贴边、位置记忆，可收起为小胶囊、展开为完整面板（含音乐控制与 Token 卡片，在线 AI 用量统计尚未接入，当前恒为 0）。
 - **存储**：Room schema **v3**（9 张表，`MIGRATION_1_2`、`MIGRATION_2_3`，不使用 destructive migration）、DataStore 集中管理偏好。
-- **测试与检查**：`testDebugUnitTest` 58 个用例通过；`:app:lintDebug` 8 warning / 0 error。
+- **存档写入**：所有小游戏的存档 / 最高分统一走 `GameSaveWriter`（进程级单协程 FIFO 队列，节流 3s，退出/暂停强制写），不再出现「退出丢存档」「清档后又被写回」。
+- **本地日志**：设置里的「本地日志写入」开关现在真的生效——写入 `files/logs/ds.log`（单文件 512 KB 轮转，写前脱敏）。
+- **测试与检查**：`testDebugUnitTest` 66 个用例通过（新增存档字段/读档校验/象棋 AI 走法回归 8 例）；`:app:lintDebug` 6 warning / 0 error。
 - **尚未实现（占位）**：数学计算机、翻译、字典、倒数日提醒调度、在线 AI 对话与 Token 统计、在线音乐账号源、「随机相册图」取图、应用图标排序与桌面图标切换。
 
 ## 功能
 
 - **主页**：8 套预设主题 + 自定义主色/背景（纯色或本地图片，PickVisualMedia 持久化 URI）、深色三态、底部三页（首页/悬浮窗/设置）、底部迷你音乐播放条、汉堡菜单（更多软件 / 更换背景 / 建议箱）；「随机相册图」目前仅为权限开关。
-- **每日一言**：来源可选（自定义文案集 / Hitokoto / xiuyang.xyz / 本地 20 条），同日缓存与去重，可按超时降级。
+- **每日一言**：本地 20 条兜底 + Room 自定义条目表（自定义条目暂无 UI 入口），同日缓存、可「换一句」；跨零点回到前台自动换新一天。应用当前无任何联网代码。
 - **游戏**：2048（完整撤销 + 最高分 + 4096+ 继续合并 + 滑行动画）、中国象棋与五子棋（各三档 AI + 双人，纯 Kotlin Minimax + Alpha-Beta + 简单评估）、数独（唯一解生成）、扫雷、俄罗斯方块、华容道、贪吃蛇、飞机大战。
 - **工具**：应用缓存数据清理（只清应用专属缓存，不动系统 Download 与数据库）、倒数日（Room 存事件，提醒调度未接入）；数学计算机、翻译、字典目前是占位页，将在后续阶段实现。
 - **音乐**：Media3 本地播放 + MediaSessionService + 通知栏控制，应用专属目录与 SAF 选文件，歌词读取同名 `.lrc`；在线音乐账号源尚未接入。
@@ -49,8 +51,6 @@
 
 | 权限 | 用途 | 申请时机 |
 |---|---|---|
-| `INTERNET` | 每日一言、在线翻译/字典、音乐官方登录页 | 安装声明 |
-| `ACCESS_NETWORK_STATE` | 网络可用性判断与降级 | 安装声明 |
 | `POST_NOTIFICATIONS` | 音乐通知、倒数日提醒 | 首次播放音乐 / 首次创建倒数日提醒前 |
 | `SYSTEM_ALERT_WINDOW` | 悬浮窗 | 用户主动开启悬浮窗时 |
 | `READ_MEDIA_IMAGES`（33+） / `READ_EXTERNAL_STORAGE`（≤32） | 随机相册背景图 | 仅用户主动打开「随机相册图」开关时 |
@@ -72,7 +72,9 @@ cd DS
 ./gradlew lint                   # 静态检查
 ```
 
-正式签名：复制 `keystore.properties.example` 为 `keystore.properties`（已被 `.gitignore` 忽略），填入你**本机**生成的 keystore 路径与口令；`keystore.properties` 与 `.jks` 不入库、不上传。CI 只跑 `assembleDebug + lint + testDebugUnitTest`，不接收任何签名密钥。
+正式签名：复制 `keystore.properties.example` 为 `keystore.properties`（已被 `.gitignore` 忽略），填入你**本机**生成的 keystore 路径与口令；`app/build.gradle.kts` 会在该文件存在时自动配置 release `signingConfig`（不存在则 release 不签名）。`keystore.properties` 与 `.jks` 不入库、不上传。CI（`.github/workflows/ci.yml`）只跑 `lint + testDebugUnitTest + assembleDebug`，不接收任何签名密钥。
+
+版本号单一来源：`:core:common` 的 `AppInfo.VERSION_CODE / VERSION_NAME`；`app/build.gradle.kts` 直接读取它，并在构建时校验 `update_notes.json` 的 `versionCode` 与之一致（不一致直接构建失败）。
 
 ## 协议
 

@@ -72,15 +72,21 @@ fun HuarongScreen(dao: GameDao, onBack: () -> Unit) {
     }
 
     fun persist(pz: HuarongPuzzle, solved: Boolean = false) {
-        val state = pz.exportState()
         val sz = pz.size
         val mv = pz.moves
+        if (!solved) {
+            GameSaveWriter.save(
+                dao = dao,
+                save = GameSaveEntity(gameType = HUARONG_TYPE, board = pz.exportState(), progress = sz, savedAt = System.currentTimeMillis()),
+                throttle = false,
+            )
+            return
+        }
+        GameSaveWriter.clear(dao, HUARONG_TYPE)
         scope.launch {
-            if (solved) dao.clearSave(HUARONG_TYPE)
-            else dao.upsertSave(GameSaveEntity(gameType = HUARONG_TYPE, board = state, progress = sz, savedAt = System.currentTimeMillis()))
-            if (solved) {
-                val prev = dao.highscore("huarong_$sz")?.highScore?.takeIf { it > 0 }
-                if (prev == null || mv < prev) dao.upsertHighscore(GameHighscoreEntity("huarong_$sz", mv, System.currentTimeMillis()))
+            val prev = dao.highscore("huarong_$sz")?.highScore?.takeIf { it > 0 }
+            if (prev == null || mv < prev) {
+                GameSaveWriter.save(dao, save = null, highscore = GameHighscoreEntity("huarong_$sz", mv, System.currentTimeMillis()))
             }
         }
     }
@@ -134,7 +140,7 @@ fun HuarongScreen(dao: GameDao, onBack: () -> Unit) {
             },
             onLoadSlot = { id ->
                 scope.launch {
-                    val e = dao.slotEntity(HUARONG_TYPE, id)
+                    val e = dao.slotEntity(id)
                     if (e != null) {
                         savedState = e.board
                         if (restoreFrom(e.board)) savedInfo = puzzle?.let { describe(it) }
