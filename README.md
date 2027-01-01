@@ -4,27 +4,28 @@
 协议：**GPL-3.0** ｜ 开源地址：https://github.com/HaiYanXian/DS
 
 > 说明：本项目为独立新工程（包名 `com.wdsdgjx1.ds`），初始版本 `1.0.0`（versionCode 1）。
-> 当前版本：**1.0.15 / versionCode 16**（`./gradlew assembleDebug testDebugUnitTest` 与 `:app:lintDebug` 均通过，真机覆盖安装验证；完整迭代记录见 [`docs/SPEC.md`](docs/SPEC.md)）。
+> 当前版本：**1.0.16 / versionCode 17**（`./gradlew assembleDebug testDebugUnitTest` 与 `:app:lintDebug` 均通过，真机覆盖安装验证；完整迭代记录见 [`docs/SPEC.md`](docs/SPEC.md)）。
 
-## 截图（截图待补）
+## 截图
 
-> 截图待补 —— `docs/screenshots/` 下 9 个占位目录已建，真机截图由用户手动补齐（AI 不伪造截图）。
+> `docs/screenshots/` 下 9 个目录：**3 张已补真机截图**（主页 / 自定义页 / 设置页，用本机 UI 自动化实际截屏），其余 6 个仍为占位目录（补齐 PNG 后删对应 README）。
 
 | 文件 | 场景 |
 |---|---|
-| `docs/screenshots/01_splash_edxui.png` | EDXUI 启动加载页 |
-| `docs/screenshots/02_home_default.png` | 主页默认主题 |
-| `docs/screenshots/03_home_themes.png` | 8 套预设主题切换 |
-| `docs/screenshots/04_customization.png` | 自定义分区 |
-| `docs/screenshots/05_games.png` | 游戏列表 |
-| `docs/screenshots/06_tools_math.png` | 数学计算机（含步骤） |
-| `docs/screenshots/07_music_mini.png` | 底部迷你播放条 |
-| `docs/screenshots/08_overlay.png` | 桌面悬浮窗 |
-| `docs/screenshots/09_settings.png` | 设置页 |
+| `docs/screenshots/01_splash_edxui/`（占位） | EDXUI 启动加载页 |
+| `docs/screenshots/02_home_default/02_home_default.png` | 主页默认主题 |
+| `docs/screenshots/03_home_themes/`（占位） | 8 套预设主题切换 |
+| `docs/screenshots/04_customization/04_customization.png` | 自定义分区（8×8 色盘 + 背景纯色 + 随机照片） |
+| `docs/screenshots/05_games/`（占位） | 游戏列表 |
+| `docs/screenshots/06_tools_math/`（占位） | 数学计算机（含步骤） |
+| `docs/screenshots/07_music_mini/`（占位） | 底部迷你播放条 |
+| `docs/screenshots/08_overlay/`（占位） | 桌面悬浮窗 |
+| `docs/screenshots/09_settings/09_settings.png` | 设置页（含「自定义」入口卡） |
 
-## 当前进度（1.0.15 / versionCode 16）
+## 当前进度（1.0.16 / versionCode 17）
 
 - **模块**：10 个（`app`、`core:common`、`core:data`、`core:designsystem`、`feature:home`、`feature:games`、`feature:tools`、`feature:music`、`feature:overlay`、`feature:ai`）。
+- **自定义入口（1.0.16）**：设置页新增「自定义」卡片（当前主题 / 主色 / 背景色 / 随机照片状态 + 「打开自定义」按钮），和主页「换背景」进的是同一个 `Route.CUSTOMIZATION` 页；自定义页顶部加了「← 返回」（这页没有底部导航），返回默认回到上一个页面。
 - **自定义分区（1.0.15）**：主页副标题（可恢复默认）、8 套主题预设 + **自定义主色**（64 色**色盘**点选，只覆盖主色，可取消）、背景纯色（7 个预设 + 色盘点选自定义色，不再输颜色代码）、背景图（PickVisualMedia 持久化 URI）、**随机照片（默认关闭）**：可多选最多 30 张自定义随机照片（Photo Picker，不需图片权限），没指定时从相册最近 400 张随机（需图片权限），每次回到前台重抽，抽不到自动回退、**自定义每日一言管理**（添加/删除，只存本机）、桌面图标切换（默认图标 = MT 目录里那张像素图，备选图标 = 原图标）。
 - **桌宠**：悬浮窗页新增桌宠（独立 `specialUse` 前台服务）：Canvas 自绘、可拖动，单击抚摸 / 双击喂食，等级 / 饱食 / 心情按小时衰减（离线也衰减，最多 24 小时），状态存 `filesDir/pet_state.txt`；关闭后立即移除窗口并停止服务。
 - **AI 助手（MCP）**：1.0.13 起从首页与工具页移入**悬浮窗功能区**（首页卡片与工具页入口已移除），在悬浮窗页点「打开 AI 助手（MCP）」进入。自己填 OpenAI 兼容接口（Base URL / API Key / 模型），添加并连接 MCP 服务器（Streamable HTTP，JSON 或 SSE 响应，可选 Bearer 令牌）；对话时把已连接服务器的工具当 function 交给模型，模型要调工具就由应用调 `tools/call` 并回填结果（最多 4 轮）；每次 API 调用的用量写入本机 `token_usage` 表，悬浮窗 Token 卡片与 AI 页都读它。
@@ -36,7 +37,7 @@
 - **存储**：Room schema **v3**（9 张表，`MIGRATION_1_2`、`MIGRATION_2_3`，不使用 destructive migration）、DataStore 集中管理偏好。
 - **存档写入**：所有小游戏的存档 / 最高分统一走 `GameSaveWriter`（进程级单协程 FIFO 队列，节流 3s，退出/暂停强制写），不再出现「退出丢存档」「清档后又被写回」。
 - **本地日志**：设置里的「本地日志写入」开关现在真的生效——写入 `files/logs/ds.log`（单文件 512 KB 轮转，写前脱敏）。
-- **测试与检查**：`testDebugUnitTest` **95 个用例通过**（1.0.15 新增/扩充 `feature:home` 的 `CustomizationTest` 8 例：十六进制解析、自定义主色覆盖与回退、色盘 64 色合法去重、相册抽签下标、自定义随机照片编码/解码/封顶/抽签、设置键；1.0.13 的 `ToolsFeatureTest` 9 例与 `PetStateTest` 5 例沿用）；`:app:lintDebug` 6 warning / 0 error。
+- **测试与检查**：`testDebugUnitTest` **95 个用例通过**（1.0.15 新增/扩充 `feature:home` 的 `CustomizationTest` 8 例：十六进制解析、自定义主色覆盖与回退、色盘 64 色合法去重、相册抽签下标、自定义随机照片编码/解码/封顶/抽签、设置键；1.0.13 的 `ToolsFeatureTest` 9 例与 `PetStateTest` 5 例沿用）；`:app:lintDebug` 5 warning / 0 error。
 - **尚未实现 / 已知限制**：倒数日提醒调度、在线音乐账号源；计算器只做数值求值（无符号求导/解方程/画图）；翻译的在线源是公开非官方端点（可能限流），离线只能查 40 句短语；字典离线词表只有 150 词；AI 对话不流式输出（一次请求一次返回）、不保存工具中间消息。
 
 ## 功能

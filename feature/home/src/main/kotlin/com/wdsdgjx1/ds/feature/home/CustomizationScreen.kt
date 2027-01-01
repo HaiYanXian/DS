@@ -78,6 +78,7 @@ fun CustomizationScreen(
     onCustomPrimaryChange: (String) -> Unit,
     onAddQuote: (String) -> Unit,
     onRemoveQuote: (Long) -> Unit,
+    onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
@@ -121,7 +122,11 @@ fun CustomizationScreen(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("自定义", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            // 这页没有底部导航（从主页、设置都能进），留一个看得见的返回，不用非得靠系统手势
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onBack) { Text("← 返回") }
+                Text("自定义", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }
 
             Text("主页副标题", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             OutlinedTextField(

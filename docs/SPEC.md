@@ -384,7 +384,7 @@ ds-toolbox/
 ├── README.md / PRIVACY.md / THIRD_PARTY_NOTICES.md
 ├── .github/workflows/release.yml
 ├── docs/screenshots/
-│   ├── 01_splash_edxui.png/README.md … 09_settings.png/README.md   # 9 个占位（adbd 不可用，不伪造截图）
+│   ├── 01_splash_edxui/README.md … 09_settings/README.md   # 9 个目录；1.0.16 已补 02/04/09 三张真机截图（目录内 PNG，删除对应 README），其余 6 个仍为占位（不伪造截图）
 ├── app/
 │   ├── build.gradle.kts / proguard-rules.pro
 │   └── src/main/
@@ -883,3 +883,17 @@ repo-init/
   - `aapt2 dump badging` → `versionCode='16' versionName='1.0.15'`；APK 19,671,182 字节（MD5 `ed34aad17cd1afbc24efedc4261b54f4`）；`aapt2 dump resources` 确认 `mipmap/ic_launcher_art_foreground` 有 mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi 五份 PNG。
 - **真机验证（实际输出）**：设置页出现「悬浮窗功能」卡，三个开关默认状态为：总开关开、面板未开、桌宠未开；打开桌宠开关 → 卡片变「桌宠：运行中」且 `list_windows` 出现独立小窗口（341×341）；关掉总开关 → 卡片变「已关闭」提示，桌宠窗口从 `list_windows` 消失；此时悬浮窗页只显示「悬浮窗功能已在「设置」里关闭」+ AI 助手（MCP）+ Token 用量；再次打开总开关 → 两个子开关回来，重新开桌宠后又出现桌宠窗口。自定义页：主色与背景色都是「打开色盘选…」按钮，打开后无障碍树里有 64 个色块（8 行×8 列），点蓝色块 → 「当前：#3B6EF5」+ 提示「主色已改为 #3B6EF5」，点「取消自定义主色」恢复；随机照片段开关为关（默认关），有「选择自定义随机照片」按钮与说明；桌面图标段「默认图标」已切到新图标（`activityName` 从「DS 工具」变回「DS 工具箱」）。
 - **未验证 / 已知限制**：没有在真机上用系统照片选择器实际多选自定义随机照片（开关与按钮存在、编码/解码与抽签有单测）；没有在真机桌面上截图看到新图标（只验证了资源打进 APK、默认别名生效）；相册随机取图仍依赖图片权限。
+
+## 27. 增量迭代记录（versionCode 17 / 1.0.16）
+
+- **目标**：① 设置里也可以自定义；② 优化自定义（加返回按钮）；③ 把 `docs/screenshots/` 里补上部分真机截图。
+- **改动（实际执行）**：
+  - **设置页新增「自定义」卡**（`SettingsScreen` 新增参数 `presetName / customPrimary / backgroundColor / randomPhotosEnabled / customPhotoCount / onOpenCustomization`，均为默认值参数）：显示当前主题、主色、背景色与随机照片状态（未开 / 从相册随机 / 自定义 N 张），点「打开自定义（配色 / 背景 / 随机照片 / 每日一言 / 图标）」走 `navController.navigate(Route.CUSTOMIZATION)`（与主页「换背景」同一个页面，入栈而不替换）。
+  - **自定义页加「← 返回」**（`CustomizationScreen` 新增 `onBack: () -> Unit = {}`，`MainActivity` 传 `navController.popBackStack()`）：这页不在 `TAB_ROUTES`，底部导航不显示，原先只能靠系统返回手势。
+  - **真机截图入仓**：用 `Automatic_ui_base:get_page_screenshot_image` 实际截屏 → `docs/screenshots/02_home_default/02_home_default.png`、`docs/screenshots/04_customization/04_customization.png`（8×8 色盘展开）、`docs/screenshots/09_settings/09_settings.png`（含「自定义」卡），删除这三个目录的占位 README；其余 6 个目录仍为占位。README 的截图表与进度标题同步。
+  - `AppInfo` 17 / 1.0.16；`update_notes.json` versionCode 17（中英）。
+- **验证（实际输出）**：
+  - `ANDROID_HOME=/root/android-sdk ./gradlew assembleDebug testDebugUnitTest :app:lintDebug` → `BUILD SUCCESSFUL`；单测 **95 用例、0 失败、0 错误**；lint SARIF **5 条**（`NewerVersionAvailable`×2、`UnusedAttribute`、`DataExtractionRules`、`ObsoleteSdkInt`，全警告 0 error）。
+  - APK 19,171,656 字节（MD5 `f783142f24ccc6834353f45866d19c29`）；覆盖安装用 `mt_apk_install`（MT MCP 只能读 Home `/sdcard/MT2/mcp`，先把 APK 拷进去，装完已删除），`mt_apk_list_installed_apps` 读到 `versionName=1.0.16 / versionCode=17 / size=19171656`。
+  - 真机 UI：更新公告显示「更新公告（versionCode 17）」+ 1.0.16 文案；设置页滑到「自定义」卡 → 读到「当前主题：樱粉 / Sakura｜主色：跟随预设｜背景色：#EEF4FF」与「随机照片：已关闭（默认关闭）」；点「打开自定义（…）」→ 进入自定义页，无障碍树顶部出现「← 返回」+「自定义」；打开主色色盘 → 64 个色块（8×8）；点「浅蓝」→ 「当前：#EEF4FF」；点「← 返回」→ 回到设置页且卡片显示背景色 #EEF4FF（返回已生效）。验完后把「悬浮窗功能」总开关重新打开（两个子开关保持未开启），并把误触的浅灰背景改回浅蓝。
+- **未验证 / 已知限制**：剩下 6 张截图仍为占位（未拍）；自定义主色未逐色看观感；本轮未新增单测（只是入口与返回按钮等 UI 连接改动）；`ANDROID_HOME` 需在命令行里显式给（仓库未写 `local.properties`）。

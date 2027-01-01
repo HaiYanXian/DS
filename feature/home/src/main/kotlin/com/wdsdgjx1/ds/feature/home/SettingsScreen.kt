@@ -43,6 +43,12 @@ fun SettingsScreen(
     onPanelToggle: (Boolean) -> Unit = {},
     petRunning: Boolean = false,
     onPetToggle: (Boolean) -> Unit = {},
+    presetName: String = "",
+    customPrimary: String = "",
+    backgroundColor: String = "",
+    randomPhotosEnabled: Boolean = false,
+    customPhotoCount: Int = 0,
+    onOpenCustomization: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -136,6 +142,33 @@ fun SettingsScreen(
                 Text("本地日志写入", style = MaterialTheme.typography.titleMedium)
                 Switch(checked = logEnabled, onCheckedChange = onLogEnabledChange)
                 Text("关闭后不再写本地日志文件。", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        // 自定义入口：和主页「换背景」进的是同一个自定义页，设置里也能直接改
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("自定义", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "当前主题：${presetName.ifBlank { "未读取" }}｜主色：${customPrimary.ifBlank { "跟随预设" }}｜背景色：${backgroundColor.ifBlank { "默认" }}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    when {
+                        !randomPhotosEnabled -> "随机照片：已关闭（默认关闭）"
+                        customPhotoCount > 0 -> "随机照片：已开启（只从你选的 $customPhotoCount 张里抽）"
+                        else -> "随机照片：已开启（从相册随机，需图片权限）"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "色盘选主色与背景色、背景图、随机照片、每日一言、桌面图标都在自定义页里改；这里和主页「自定义」是同一个页面。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = onOpenCustomization, modifier = Modifier.fillMaxWidth()) {
+                    Text("打开自定义（配色 / 背景 / 随机照片 / 每日一言 / 图标）")
+                }
             }
         }
 

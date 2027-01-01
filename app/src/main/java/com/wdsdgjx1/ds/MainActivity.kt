@@ -410,6 +410,12 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                                 }
                             }
                         },
+                        presetName = ThemePresets.byId(presetId).let { "${it.nameZh} / ${it.nameEn}" },
+                        customPrimary = customPrimary,
+                        backgroundColor = bgColor,
+                        randomPhotosEnabled = randomAlbum,
+                        customPhotoCount = randomPhotos.size,
+                        onOpenCustomization = { navController.navigate(Route.CUSTOMIZATION) { launchSingleTop = true } },
                     )
                 }
                 composable(Route.OVERLAY_PANEL) {
@@ -439,6 +445,7 @@ private fun MainScaffold(app: DsApp, notes: UpdateNotes) {
                         onCustomPrimaryChange = { v -> scope.launch { app.settings.setCustomPrimary(v) } },
                         onAddQuote = { text -> scope.launch { runCatching { app.quoteRepository.addCustom(text) } } },
                         onRemoveQuote = { id -> scope.launch { runCatching { app.quoteRepository.removeCustom(id) } } },
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(Route.GAMES_HUB) {
